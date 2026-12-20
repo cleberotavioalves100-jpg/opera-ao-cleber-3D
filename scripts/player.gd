@@ -36,6 +36,9 @@ var weapon_ammo := [12, 24, 4]
 var weapon_icons := ["GLOCK", "AK-47", "DOZE"]
 var mobile_look_touch := -1
 var loot_cooldown := 0.0
+var controller_prev_reload := false
+var controller_prev_weapon := false
+var controller_prev_build := false
 
 func _ready():
     _build_player()
@@ -280,6 +283,9 @@ func _physics_process(delta):
     var input_dir := Vector2(x, z)
     var controller_shoot := false
     var controller_jump := false
+    var controller_reload := false
+    var controller_next_weapon := false
+    var controller_build := false
     var pads := Input.get_connected_joypads()
     if not pads.is_empty():
         var pad := pads[0]
@@ -297,7 +303,21 @@ func _physics_process(delta):
             camera_yaw -= right_stick.x * delta * 2.8
             camera_pitch = clamp(camera_pitch + right_stick.y * delta * 2.0, -1.2, 1.2)
         controller_jump = Input.is_joy_button_pressed(pad, JOY_BUTTON_A)
-        controller_shoot = Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.25
+        controller_shoot = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.25 or Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER)
+        controller_reload = Input.is_joy_button_pressed(pad, JOY_BUTTON_X)
+        controller_next_weapon = Input.is_joy_button_pressed(pad, JOY_BUTTON_Y)
+        controller_build = Input.is_joy_button_pressed(pad, JOY_BUTTON_LEFT_SHOULDER)
+        if controller_reload and not controller_prev_reload:
+            reload_weapon()
+        if controller_next_weapon and not controller_prev_weapon:
+            equip_weapon((weapon_index + 1) % weapon_names.size())
+        if controller_build and not controller_prev_build:
+            var game_root = get_parent()
+            if game_root.has_method("build_wall"):
+                game_root.build_wall()
+        controller_prev_reload = controller_reload
+        controller_prev_weapon = controller_next_weapon
+        controller_prev_build = controller_build
 
     var main = get_parent()
     if main.get("touch_move") != null:
