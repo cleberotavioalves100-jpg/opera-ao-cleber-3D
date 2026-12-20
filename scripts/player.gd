@@ -231,8 +231,11 @@ func _update_camera():
         # Terceira pessoa: câmera atrás e um pouco acima do personagem.
         var distance := 6.0
         var horizontal := Vector2(sin(camera_yaw), cos(camera_yaw)) * distance
-        camera.position = Vector3(horizontal.x, 2.8 + camera_pitch * 2.0, horizontal.y)
-        camera.look_at(global_position + Vector3(0, 1.2, 0), Vector3.UP)
+        var camera_right := Vector3(cos(camera_yaw), 0, -sin(camera_yaw))
+        # Câmera sobre o ombro direito: personagem fica à esquerda,
+        # enquanto o centro da tela continua sendo o ponto de mira.
+        camera.position = Vector3(horizontal.x, 2.8 + camera_pitch * 2.0, horizontal.y) + camera_right * 1.15
+        camera.look_at(global_position + Vector3(0, 1.2, 0) + camera_right * 1.15, Vector3.UP)
         body_mesh.visible = true
         head_mesh.visible = true
         get_node("ThirdPersonWeapon").visible = true
