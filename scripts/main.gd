@@ -33,8 +33,8 @@ func _ready():
     player.position = Vector3(0, 0, 5)
     player.hit.connect(_on_player_hit)
     player.shot.connect(_on_player_shot)
-    _spawn_enemy()
-    _spawn_enemy()
+    player.set_physics_process(false)
+    _make_character_menu()
 
 func _process(delta):
     if game_over:
@@ -376,6 +376,9 @@ func _show_menu():
 func _make_character_menu():
     menu_overlay.visible = true
     var column = menu_overlay.get_child(0).get_child(0)
+    for child in column.get_children():
+        if child is Button and child.text == "JOGAR":
+            child.queue_free()
     var info = Label.new()
     info.text = "ESCOLHA SEU PERSONAGEM"
     info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -460,8 +463,8 @@ func _on_enemy_destroyed(enemy):
 func _on_player_hit():
     if game_over:
         return
-    lives -= 1
-    if lives <= 0:
+    lives = int(ceil(float(player.health) / 20.0))
+    if player.health <= 0:
         game_over = true
         message_label.text = "FIM DE JOGO!  PONTOS: %d" % score
         var result_label = game_over_overlay.find_child("ResultLabel", true, false)
@@ -470,8 +473,8 @@ func _on_player_hit():
         game_over_overlay.visible = true
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     else:
-        message_label.text = "CUIDADO! RESTAM %d VIDAS" % lives
-        life_label.text = "VIDAS: %d" % lives
+        message_label.text = "CUIDADO! VIDA: %d" % player.health
+        life_label.text = "VIDA: %d" % player.health
 
 func _input(event):
     if event is InputEventKey and event.pressed and event.keycode == KEY_R and game_over:
