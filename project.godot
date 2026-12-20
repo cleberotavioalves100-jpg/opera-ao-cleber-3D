@@ -9,7 +9,7 @@ config/description="Jogo arcade 3D em terceira pessoa, otimizado para Android."
 [display]
 window/handheld/orientation=0
 window/size/viewport_width=960
-window/size/viewport_height=540
+window/size/viewport_height=640
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
