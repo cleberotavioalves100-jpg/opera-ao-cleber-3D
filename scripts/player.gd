@@ -39,6 +39,8 @@ var loot_cooldown := 0.0
 var controller_prev_reload := false
 var controller_prev_weapon := false
 var controller_prev_build := false
+var controller_prev_build_left := false
+var controller_prev_build_right := false
 var mobile_jump_requested := false
 
 func _ready():
@@ -233,8 +235,12 @@ func _unhandled_input(event):
             toggle_zoom()
         elif event.keycode == KEY_B:
             var main = get_parent()
-            if main.has_method("build_wall"):
-                main.build_wall()
+            if main.has_method("build_selected_piece"):
+                main.build_selected_piece()
+        elif event.keycode == KEY_Q:
+            var main = get_parent()
+            if main.has_method("cycle_build_piece"):
+                main.cycle_build_piece(1)
         elif event.keycode == KEY_C:
             # C (câmera) alterna entre primeira e terceira pessoa.
             first_person = not first_person
@@ -310,14 +316,22 @@ func _physics_process(delta):
         controller_reload = Input.is_joy_button_pressed(pad, JOY_BUTTON_X)
         controller_next_weapon = Input.is_joy_button_pressed(pad, JOY_BUTTON_Y)
         controller_build = Input.is_joy_button_pressed(pad, JOY_BUTTON_LEFT_SHOULDER)
+        var build_left := Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_LEFT)
+        var build_right := Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_RIGHT)
+        var game_root = get_parent()
+        if build_left and not controller_prev_build_left and game_root.has_method("cycle_build_piece"):
+            game_root.cycle_build_piece(-1)
+        if build_right and not controller_prev_build_right and game_root.has_method("cycle_build_piece"):
+            game_root.cycle_build_piece(1)
+        controller_prev_build_left = build_left
+        controller_prev_build_right = build_right
         if controller_reload and not controller_prev_reload:
             reload_weapon()
         if controller_next_weapon and not controller_prev_weapon:
             equip_weapon((weapon_index + 1) % weapon_names.size())
         if controller_build and not controller_prev_build:
-            var game_root = get_parent()
-            if game_root.has_method("build_wall"):
-                game_root.build_wall()
+            if game_root.has_method("build_selected_piece"):
+                game_root.build_selected_piece()
         controller_prev_reload = controller_reload
         controller_prev_weapon = controller_next_weapon
         controller_prev_build = controller_build
