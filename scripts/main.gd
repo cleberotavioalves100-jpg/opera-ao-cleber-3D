@@ -32,6 +32,8 @@ var settings_from_menu := false
 var selected_landing := Vector3.ZERO
 var active_bus: Node3D
 var map_scale := 1.0
+var selected_build_piece := 0
+var build_piece_selector: OptionButton
 
 func _ready():
     _make_world()
@@ -321,12 +323,21 @@ func _make_ui():
 
     var build_button := Button.new()
     build_button.text = "CONSTRUIR"
-    build_button.tooltip_text = "Construir parede (B)"
+    build_button.tooltip_text = "Construir peça selecionada (B)"
     build_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
     build_button.position = Vector2(-230, -246)
     build_button.custom_minimum_size = Vector2(108, 40)
-    build_button.pressed.connect(build_wall)
+    build_button.pressed.connect(build_selected_piece)
     layer.add_child(build_button)
+    build_piece_selector = OptionButton.new()
+    build_piece_selector.add_item("PAREDE DE MADEIRA", 0)
+    build_piece_selector.add_item("PISO DE MADEIRA", 1)
+    build_piece_selector.add_item("ESCADA DE MADEIRA", 2)
+    build_piece_selector.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    build_piece_selector.position = Vector2(-230, -296)
+    build_piece_selector.custom_minimum_size = Vector2(170, 40)
+    build_piece_selector.item_selected.connect(select_build_piece)
+    layer.add_child(build_piece_selector)
 
     var settings_button := Button.new()
     settings_button.text = "⚙"
@@ -829,28 +840,91 @@ func _create_parachute():
         line.material_override = fabric
         rig.add_child(line)
 
+func select_build_piece(index: int):
+    selected_build_piece = clampi(index, 0, 2)
+    if is_instance_valid(build_piece_selector) and build_piece_selector.selected != selected_build_piece:
+        build_piece_selector.select(selected_build_piece)
+
+func cycle_build_piece(direction: int = 1):
+    select_build_piece(posmod(selected_build_piece + direction, 3))
+
 func build_wall():
+    select_build_piece(0)
+    build_selected_piece()
+
+func build_selected_piece():
     if not is_instance_valid(player) or menu_overlay.visible or game_over:
         return
-    var wall := StaticBody3D.new()
     var forward := Vector3(-sin(player.camera_yaw), 0, -cos(player.camera_yaw))
-    wall.position = player.global_position + forward * 2.8 + Vector3(0, 1.5, 0)
-    wall.rotation.y = player.camera_yaw
-    var wall_mesh := MeshInstance3D.new()
-    var wall_box := BoxMesh.new()
-    wall_box.size = Vector3(4.0, 3.0, 0.25)
-    wall_mesh.mesh = wall_box
-    var wall_mat := StandardMaterial3D.new()
-    wall_mat.albedo_color = Color("#8b9aa8")
-    wall_mat.roughness = 0.9
-    wall_mesh.material_override = wall_mat
-    wall.add_child(wall_mesh)
+    var piece := StaticBody3D.new()
+    piece.name = ["WoodWall", "WoodFloor", "WoodRamp"][selected_build_piece]
+    piece.rotation.y = player.camera_yaw
+    var wood := StandardMaterial3D.new()
+    wood.albedo_color = Color("#9b6738")
+    wood.roughness = 0.92
+    var light_wood := StandardMaterial3D.new()
+    light_wood.albedo_color = Color("#bd8950")
+    light_wood.roughness = 0.9
     var collision := CollisionShape3D.new()
-    var wall_shape := BoxShape3D.new()
-    wall_shape.size = wall_box.size
-    collision.shape = wall_shape
-    wall.add_child(collision)
-    add_child(wall)
+    var shape := BoxShape3D.new()
+    if selected_build_piece == 0:
+        piece.position = player.global_position + forward * 2.8 + Vector3(0, 1.5, 0)
+        shape.size = Vector3(4.0, 3.0, 0.22)
+        collision.shape = shape
+        piece.add_child(collision)
+        for i in range(5):
+            var plank := MeshInstance3D.new()
+            var plank_mesh := BoxMesh.new()
+            plank_mesh.size = Vector3(0.76, 2.85, 0.16)
+            plank.mesh = plank_mesh
+            plank.position = Vector3(-1.62 + i * 0.81, 0, 0)
+            plank.material_override = wood if i % 2 == 0 else light_wood
+            piece.add_child(plank)
+        for y in [-1.35, 1.35]:
+            var brace := MeshInstance3D.new()
+            var brace_mesh := BoxMesh.new()
+            brace_mesh.size = Vector3(4.0, 0.18, 0.24)
+            brace.mesh = brace_mesh
+            brace.position.y = y
+            brace.material_override = light_wood
+            piece.add_child(brace)
+    elif selected_build_piece == 1:
+        piece.position = player.global_position + forward * 3.0 + Vector3(0, 1.55, 0)
+        shape.size = Vector3(4.0, 0.22, 4.0)
+        collision.shape = shape
+        piece.add_child(collision)
+        for i in range(5):
+            var board := MeshInstance3D.new()
+            var board_mesh := BoxMesh.new()
+            board_mesh.size = Vector3(3.9, 0.16, 0.76)
+            board.mesh = board_mesh
+            board.position.z = -1.6 + i * 0.8
+            board.material_override = wood if i % 2 == 0 else light_wood
+            piece.add_child(board)
+    else:
+        piece.position = player.global_position + forward * 3.2 + Vector3(0, 1.15, 0)
+        shape.size = Vector3(4.0, 0.24, 5.2)
+        collision.shape = shape
+        collision.rotation.x = deg_to_rad(28.0)
+        piece.add_child(collision)
+        for i in range(6):
+            var step := MeshInstance3D.new()
+            var step_mesh := BoxMesh.new()
+            step_mesh.size = Vector3(3.9, 0.16, 0.82)
+            step.mesh = step_mesh
+            step.position = Vector3(0, i * 0.40 - 1.0, 2.0 - i * 0.72)
+            step.material_override = wood if i % 2 == 0 else light_wood
+            piece.add_child(step)
+        for side in [-1.0, 1.0]:
+            var rail := MeshInstance3D.new()
+            var rail_mesh := BoxMesh.new()
+            rail_mesh.size = Vector3(0.18, 0.28, 5.1)
+            rail.mesh = rail_mesh
+            rail.position = Vector3(side * 1.9, 0, 0)
+            rail.rotation.x = deg_to_rad(-28.0)
+            rail.material_override = light_wood
+            piece.add_child(rail)
+    add_child(piece)
 
 func _spawn_enemy():
     if enemies.size() >= 14:
