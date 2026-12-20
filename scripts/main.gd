@@ -34,8 +34,11 @@ var active_bus: Node3D
 var map_scale := 1.0
 var selected_build_piece := 0
 var build_piece_selector: OptionButton
+var active_touch_controls: Dictionary = {}
 
 func _ready():
+    # Os toques da tela serão tratados pelo sistema multitouch abaixo.
+    ProjectSettings.set_setting("input_devices/pointing/emulate_mouse_from_touch", false)
     _make_world()
     _make_ui()
     player = CharacterBody3D.new()
@@ -404,15 +407,21 @@ func _make_ui():
     build_button.custom_minimum_size = Vector2(108, 40)
     build_button.pressed.connect(build_selected_piece)
     layer.add_child(build_button)
-    build_piece_selector = OptionButton.new()
-    build_piece_selector.add_item("PAREDE DE MADEIRA", 0)
-    build_piece_selector.add_item("PISO DE MADEIRA", 1)
-    build_piece_selector.add_item("ESCADA DE MADEIRA", 2)
-    build_piece_selector.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-    build_piece_selector.position = Vector2(-230, -296)
-    build_piece_selector.custom_minimum_size = Vector2(170, 40)
-    build_piece_selector.item_selected.connect(select_build_piece)
-    layer.add_child(build_piece_selector)
+    # Três seletores independentes para construir sem abrir uma lista.
+    var build_options := [
+        {"name": "PAREDE", "index": 0, "x": -340},
+        {"name": "PISO", "index": 1, "x": -230},
+        {"name": "ESCADA", "index": 2, "x": -120}
+    ]
+    for option in build_options:
+        var piece_button := Button.new()
+        piece_button.text = option["name"]
+        piece_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+        piece_button.position = Vector2(option["x"], -296)
+        piece_button.custom_minimum_size = Vector2(104, 40)
+        piece_button.add_theme_font_size_override("font_size", 13)
+        piece_button.pressed.connect(select_build_piece.bind(option["index"]))
+        layer.add_child(piece_button)
 
     var settings_button := Button.new()
     settings_button.text = "⚙"
@@ -1197,8 +1206,34 @@ func _on_player_hit():
         life_label.text = "VIDA: %d" % player.health
 
 func _input(event):
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            if active_touch_controls.size() >= 3:
+                return
+            var target := _find_touch_button(ui_layer, event.position)
+            if target != null:
+                active_touch_controls[event.index] = target
+                target.emit_signal("button_down")
+        else:
+            if active_touch_controls.has(event.index):
+                var target: Button = active_touch_controls[event.index]
+                active_touch_controls.erase(event.index)
+                if is_instance_valid(target) and not target.disabled and target.visible:
+                    target.emit_signal("button_up")
+                    target.emit_signal("pressed")
     if event is InputEventKey and event.pressed and event.keycode == KEY_R and game_over:
         get_tree().reload_current_scene()
+
+func _find_touch_button(node: Node, point: Vector2) -> Button:
+    for child in node.get_children().slice(0, node.get_child_count()).reversed():
+        var found := _find_touch_button(child, point)
+        if found != null:
+            return found
+        if child is Button:
+            var button := child as Button
+            if button.visible and not button.disabled and button.get_global_rect().has_point(point):
+                return button
+    return null
 
 func _make_buildings():
     _add_building(Vector3(-38, 0, -28), Color("#d9a45e"))
