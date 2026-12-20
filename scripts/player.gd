@@ -135,8 +135,15 @@ func _physics_process(delta):
     elif Input.is_key_pressed(KEY_SPACE) or controller_jump:
         velocity.y = jump_velocity
 
-    if move_dir.length() > 0.1:
-        look_at(global_position + move_dir, Vector3.UP)
+    # O personagem acompanha suavemente a direção da câmera,
+    # permitindo andar de lado sem virar instantaneamente.
+    rotation.y = lerp_angle(rotation.y, camera_yaw, min(1.0, delta * 7.0))
+
+    # Se cair para fora do mapa, volta ao ponto inicial.
+    if global_position.y < -8.0:
+        global_position = Vector3(0, 0.2, 5)
+        velocity = Vector3.ZERO
+        invulnerability = 1.5
 
     move_and_slide()
     _update_camera()
