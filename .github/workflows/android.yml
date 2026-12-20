@@ -1,4 +1,5 @@
 name: Build Android APK
+# Rebuild after adding wooden wall, floor and ramp construction
 
 on:
   workflow_dispatch:
