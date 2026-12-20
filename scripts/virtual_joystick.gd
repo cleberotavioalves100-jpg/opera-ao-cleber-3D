@@ -13,22 +13,30 @@ func _ready() -> void:
 
 func _gui_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
+        # Eventos de toque chegam em coordenadas da tela; converte para o espaço local do joystick.
+        var local_point: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
         if event.pressed:
-            active_touch = event.index
-            _set_from_position(event.position)
+            if active_touch == -1:
+                active_touch = event.index
+                _set_from_position(local_point)
         elif event.index == active_touch:
             active_touch = -1
             _reset()
+        accept_event()
     elif event is InputEventScreenDrag and event.index == active_touch:
-        _set_from_position(event.position)
+        var local_point: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+        _set_from_position(local_point)
+        accept_event()
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         mouse_active = event.pressed
         if mouse_active:
             _set_from_position(event.position)
         else:
             _reset()
+        accept_event()
     elif event is InputEventMouseMotion and mouse_active:
         _set_from_position(event.position)
+        accept_event()
 
 func _set_from_position(point: Vector2) -> void:
     var delta := point - size * 0.5
