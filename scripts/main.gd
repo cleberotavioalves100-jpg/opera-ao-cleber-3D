@@ -295,6 +295,25 @@ func _spawn_enemy():
     enemies.append(enemy)
 
 func _on_player_shot(origin: Vector3, direction: Vector3):
+    # Projétil visual que atravessa a tela na direção do disparo.
+    var bullet = MeshInstance3D.new()
+    var bullet_mesh = SphereMesh.new()
+    bullet_mesh.radius = 0.075
+    bullet_mesh.height = 0.15
+    bullet.mesh = bullet_mesh
+    var bullet_material = StandardMaterial3D.new()
+    bullet_material.albedo_color = Color("#ffd34e")
+    bullet_material.emission_enabled = true
+    bullet_material.emission = Color("#ff9d24")
+    bullet_material.emission_energy_multiplier = 2.5
+    bullet.material_override = bullet_material
+    add_child(bullet)
+    bullet.global_position = origin
+    var bullet_tween = create_tween()
+    bullet_tween.tween_property(bullet, "global_position", origin + direction * 24.0, 0.22)
+    bullet_tween.finished.connect(func(): bullet.queue_free())
+
+    # Mantém a detecção de acerto atual.
     var space = get_world_3d().direct_space_state
     var query = PhysicsRayQueryParameters3D.create(origin, origin + direction * 24.0)
     query.exclude = [player.get_rid()]
