@@ -184,6 +184,10 @@ func _make_ui():
     ammo_label.text = "GLOCK  |  12 / 72"
     ammo_label.add_theme_font_size_override("font_size", 18)
     vbox.add_child(ammo_label)
+    var hp_text = Label.new()
+    hp_text.text = "VIDA"
+    hp_text.add_theme_color_override("font_color", Color("#42df75"))
+    vbox.add_child(hp_text)
     health_bar = ProgressBar.new()
     health_bar.max_value = 100
     health_bar.value = 100
@@ -192,10 +196,10 @@ func _make_ui():
     health_fill.bg_color = Color("#28c85a")
     health_bar.add_theme_stylebox_override("fill", health_fill)
     vbox.add_child(health_bar)
-    var hp_text = Label.new()
-    hp_text.text = "VIDA"
-    hp_text.add_theme_color_override("font_color", Color("#42df75"))
-    vbox.add_child(hp_text)
+    var shield_text = Label.new()
+    shield_text.text = "ESCUDO AZUL"
+    shield_text.add_theme_color_override("font_color", Color("#39bfff"))
+    vbox.add_child(shield_text)
     shield_bar = ProgressBar.new()
     shield_bar.max_value = 100
     shield_bar.value = 0
@@ -204,10 +208,6 @@ func _make_ui():
     shield_fill.bg_color = Color("#279ee8")
     shield_bar.add_theme_stylebox_override("fill", shield_fill)
     vbox.add_child(shield_bar)
-    var shield_text = Label.new()
-    shield_text.text = "ESCUDO AZUL"
-    shield_text.add_theme_color_override("font_color", Color("#39bfff"))
-    vbox.add_child(shield_text)
     stamina_bar = ProgressBar.new()
     var stamina_text = Label.new()
     stamina_text.text = "ENERGIA"
