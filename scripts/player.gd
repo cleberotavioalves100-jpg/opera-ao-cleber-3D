@@ -247,9 +247,17 @@ func _unhandled_input(event):
         camera_pitch = clamp(camera_pitch + event.relative.y * mouse_sensitivity, -1.2, 1.2)
         _update_camera()
     elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-        equip_weapon((weapon_index + 1) % weapon_names.size())
+        var main = get_parent()
+        if main.get("build_tool_active"):
+            main.cycle_build_piece(1)
+        else:
+            equip_weapon((weapon_index + 1) % weapon_names.size())
     elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-        equip_weapon((weapon_index - 1 + weapon_names.size()) % weapon_names.size())
+        var main = get_parent()
+        if main.get("build_tool_active"):
+            main.cycle_build_piece(-1)
+        else:
+            equip_weapon((weapon_index - 1 + weapon_names.size()) % weapon_names.size())
     elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
         toggle_zoom()
     elif event is InputEventKey and event.pressed and not event.echo:
