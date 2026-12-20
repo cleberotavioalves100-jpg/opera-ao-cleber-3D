@@ -37,9 +37,11 @@ func _ready():
     player.set_physics_process(false)
     _make_character_menu()
     _make_buildings()
-    _spawn_loot(Vector3(-8, 0, -7))
-    _spawn_loot(Vector3(8, 0, -9))
-    _spawn_loot(Vector3(0, 0, -15))
+    _spawn_loot(Vector3(-8, 0, -7), "weapon", 1)
+    _spawn_loot(Vector3(8, 0, -9), "weapon", 2)
+    _spawn_loot(Vector3(0, 0, -15), "ammo", 0)
+    _spawn_loot(Vector3(13, 0, -15), "ammo", 1)
+    _spawn_loot(Vector3(-13, 0, -15), "ammo", 2)
 
 func _process(delta):
     if game_over or (is_instance_valid(menu_overlay) and menu_overlay.visible):
@@ -517,7 +519,7 @@ func _make_character_menu():
     var start = Button.new()
     start.text = "COMEÇAR PARTIDA"
     start.custom_minimum_size = Vector2(240, 55)
-    start.pressed.connect(_start_game)
+    start.pressed.connect(_begin_bus_phase)
     column.add_child(start)
     _select_character(2, human)
 
@@ -530,9 +532,86 @@ func _select_character(character_id: int, _button: Button):
         player.set_character(character_id)
 
 func _start_game():
+    _begin_bus_phase()
+
+func _begin_bus_phase():
     menu_overlay.visible = false
     player.set_character(selected_character)
     player.equip_weapon(selected_weapon)
+    player.set_physics_process(false)
+    player.global_position = Vector3(0, 24, 0)
+    _create_flying_bus()
+    _show_landing_choices()
+
+func _create_flying_bus():
+    var bus := Node3D.new()
+    bus.name = "FlyingBattleBus"
+    bus.position = Vector3(-90, 24, 0)
+    add_child(bus)
+    var body_mat := StandardMaterial3D.new()
+    body_mat.albedo_color = Color("#3d83d5")
+    var body := MeshInstance3D.new()
+    var body_box := BoxMesh.new()
+    body_box.size = Vector3(8.0, 2.0, 3.0)
+    body.mesh = body_box
+    body.material_override = body_mat
+    bus.add_child(body)
+    var roof := MeshInstance3D.new()
+    var roof_box := BoxMesh.new()
+    roof_box.size = Vector3(7.0, 0.35, 3.25)
+    roof.mesh = roof_box
+    roof.position.y = 1.15
+    roof.material_override = body_mat
+    bus.add_child(roof)
+    var balloon := MeshInstance3D.new()
+    var balloon_mesh := SphereMesh.new()
+    balloon_mesh.radius = 2.2
+    balloon_mesh.height = 4.4
+    balloon.mesh = balloon_mesh
+    balloon.position.y = 3.2
+    var balloon_mat := StandardMaterial3D.new()
+    balloon_mat.albedo_color = Color("#f2c94c")
+    balloon.material_override = balloon_mat
+    bus.add_child(balloon)
+    var bus_tween := create_tween()
+    bus_tween.tween_property(bus, "position", Vector3(90, 24, 0), 18.0)
+    bus_tween.finished.connect(func():
+        if is_instance_valid(bus):
+            bus.queue_free()
+    )
+
+func _show_landing_choices():
+    var panel := PanelContainer.new()
+    panel.name = "LandingChoices"
+    panel.position = Vector2(285, 45)
+    panel.custom_minimum_size = Vector2(390, 120)
+    ui_layer.add_child(panel)
+    var column := VBoxContainer.new()
+    panel.add_child(column)
+    var title := Label.new()
+    title.text = "ÔNIBUS VOADOR — ESCOLHA ONDE CAIR"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(title)
+    var choices := HBoxContainer.new()
+    choices.alignment = BoxContainer.ALIGNMENT_CENTER
+    column.add_child(choices)
+    for option in [
+        {"name": "CENTRO", "x": 0.0, "z": 0.0},
+        {"name": "NORTE", "x": 0.0, "z": -58.0},
+        {"name": "LESTE", "x": 58.0, "z": 0.0},
+        {"name": "SUL", "x": 0.0, "z": 58.0}
+    ]:
+        var button := Button.new()
+        button.text = option.name
+        button.custom_minimum_size = Vector2(82, 48)
+        button.pressed.connect(func(): _jump_from_bus(Vector3(option.x, 0, option.z), panel))
+        choices.add_child(button)
+
+func _jump_from_bus(destination: Vector3, panel: Control):
+    if is_instance_valid(panel):
+        panel.queue_free()
+    player.global_position = destination + Vector3(0, 28, 0)
+    player.velocity = Vector3(0, -2, 0)
     player.set_physics_process(true)
     _spawn_enemy()
     _spawn_enemy()
@@ -609,24 +688,48 @@ func _on_enemy_destroyed(enemy):
     if randf() < 0.85:
         _spawn_loot(enemy.global_position)
 
-func _spawn_loot(where: Vector3):
-    var loot = Area3D.new()
-    loot.position = where + Vector3(0, 0.6, 0)
-    var mesh = MeshInstance3D.new()
-    var sphere = SphereMesh.new()
-    sphere.radius = 0.32
-    sphere.height = 0.64
-    mesh.mesh = sphere
-    var roll = randi_range(0, 2)
-    var kind = ["shield", "ammo", "weapon"][roll]
-    var weapon_id = randi_range(0, 2)
-    var material = StandardMaterial3D.new()
-    material.albedo_color = Color("#35bfff") if kind == "shield" else (Color("#f4d34e") if kind == "ammo" else Color("#a77bff"))
-    mesh.material_override = material
-    loot.add_child(mesh)
-    var collision = CollisionShape3D.new()
-    var sphere_shape = SphereShape3D.new()
-    sphere_shape.radius = 0.8
+func _spawn_loot(where: Vector3, forced_kind: String = "", forced_weapon_id: int = -1):
+    var loot := Area3D.new()
+    loot.position = where + Vector3(0, 0.65, 0)
+    var roll := randi_range(0, 2)
+    var kind := forced_kind if forced_kind != "" else ["shield", "ammo", "weapon"][roll]
+    var weapon_id := forced_weapon_id if forced_weapon_id >= 0 else randi_range(0, 2)
+    var material := StandardMaterial3D.new()
+    var pickup_mesh := MeshInstance3D.new()
+    if kind == "shield":
+        var sphere := SphereMesh.new()
+        sphere.radius = 0.32
+        sphere.height = 0.64
+        pickup_mesh.mesh = sphere
+        material.albedo_color = Color("#35bfff")
+    elif kind == "ammo":
+        var ammo_box := BoxMesh.new()
+        ammo_box.size = Vector3(0.55, 0.38, 0.42)
+        pickup_mesh.mesh = ammo_box
+        material.albedo_color = Color("#f4d34e")
+    else:
+        var gun := BoxMesh.new()
+        gun.size = Vector3(0.22, 0.20, 0.95)
+        pickup_mesh.mesh = gun
+        material.albedo_color = [Color("#3d3d45"), Color("#566273"), Color("#704b35")][weapon_id]
+        var barrel := MeshInstance3D.new()
+        var barrel_mesh := BoxMesh.new()
+        barrel_mesh.size = Vector3(0.10, 0.10, 0.42)
+        barrel.mesh = barrel_mesh
+        barrel.position.z = -0.58
+        barrel.material_override = material
+        loot.add_child(barrel)
+    pickup_mesh.material_override = material
+    loot.add_child(pickup_mesh)
+    var label := Label3D.new()
+    label.text = "ESCUDO" if kind == "shield" else ("MUNIÇÃO" if kind == "ammo" else ["GLOCK + MUNIÇÃO", "AK-47 + MUNIÇÃO", "DOZE + MUNIÇÃO"][weapon_id])
+    label.position.y = 0.75
+    label.font_size = 32
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    loot.add_child(label)
+    var collision := CollisionShape3D.new()
+    var sphere_shape := SphereShape3D.new()
+    sphere_shape.radius = 1.0
     collision.shape = sphere_shape
     loot.add_child(collision)
     loot.body_entered.connect(func(body):
