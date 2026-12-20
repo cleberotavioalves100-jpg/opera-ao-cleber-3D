@@ -87,7 +87,10 @@ func _make_world():
     environment.sky = sky
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.65, 0.75, 0.9)
-    environment.ambient_light_energy = 0.8
+    environment.ambient_light_energy = 0.95
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.tonemap_exposure = 1.05
+    environment.tonemap_white = 1.1
     env.environment = environment
     add_child(env)
 
@@ -95,7 +98,8 @@ func _make_world():
     sun_light = sun
     sun.shadow_enabled = shadows_enabled
     sun.rotation_degrees = Vector3(-55, -30, 0)
-    sun.light_energy = 1.2
+    sun.light_energy = 1.35
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
     add_child(sun)
 
     _add_cloud(Vector3(-28, 19, -34), 1.0)
@@ -146,21 +150,52 @@ func _make_world():
 
 
 func _make_grass():
-    var grass_mat := StandardMaterial3D.new()
-    grass_mat.albedo_color = Color("#4d9b45")
-    for i in range(180):
+    var grass_materials: Array[StandardMaterial3D] = []
+    for color in [Color("#347d35"), Color("#4d9b45"), Color("#65a94c"), Color("#2d7138")]:
+        var material := StandardMaterial3D.new()
+        material.albedo_color = color
+        material.roughness = 1.0
+        grass_materials.append(material)
+    for i in range(420):
         var tuft := Node3D.new()
         tuft.position = Vector3(randf_range(-118, 118), 0.0, randf_range(-118, 118))
+        tuft.rotation.y = randf_range(0.0, TAU)
+        tuft.scale = Vector3.ONE * randf_range(0.75, 1.35)
         add_child(tuft)
-        for j in range(3):
+        for j in range(randi_range(4, 6)):
             var blade := MeshInstance3D.new()
             var mesh := BoxMesh.new()
-            mesh.size = Vector3(0.07, randf_range(0.18, 0.42), 0.07)
+            mesh.size = Vector3(randf_range(0.045, 0.075), randf_range(0.22, 0.52), 0.035)
             blade.mesh = mesh
-            blade.position = Vector3(randf_range(-0.12, 0.12), mesh.size.y * 0.5, randf_range(-0.12, 0.12))
-            blade.rotation.z = randf_range(-0.25, 0.25)
-            blade.material_override = grass_mat
+            blade.position = Vector3(randf_range(-0.16, 0.16), mesh.size.y * 0.48, randf_range(-0.16, 0.16))
+            blade.rotation = Vector3(randf_range(-0.12, 0.12), randf_range(0.0, TAU), randf_range(-0.38, 0.38))
+            blade.material_override = grass_materials[randi_range(0, grass_materials.size() - 1)]
             tuft.add_child(blade)
+    for i in range(85):
+        var flower := Node3D.new()
+        flower.position = Vector3(randf_range(-116, 116), 0.0, randf_range(-116, 116))
+        var stem := MeshInstance3D.new()
+        var stem_mesh := CylinderMesh.new()
+        stem_mesh.top_radius = 0.018
+        stem_mesh.bottom_radius = 0.025
+        stem_mesh.height = 0.22
+        stem.mesh = stem_mesh
+        stem.position.y = 0.11
+        var stem_mat := StandardMaterial3D.new()
+        stem_mat.albedo_color = Color("#367d36")
+        stem.material_override = stem_mat
+        flower.add_child(stem)
+        var bloom := MeshInstance3D.new()
+        var bloom_mesh := SphereMesh.new()
+        bloom_mesh.radius = 0.075
+        bloom_mesh.height = 0.10
+        bloom.mesh = bloom_mesh
+        bloom.position.y = 0.25
+        var bloom_mat := StandardMaterial3D.new()
+        bloom_mat.albedo_color = [Color("#f5e7a0"), Color("#f1a8c5"), Color("#e9edf2")][i % 3]
+        bloom.material_override = bloom_mat
+        flower.add_child(bloom)
+        add_child(flower)
 
 func _add_cloud(cloud_position: Vector3, cloud_scale: float):
     var cloud = Node3D.new()
