@@ -220,11 +220,16 @@ func _physics_process(delta):
         _shoot()
 
 func _shoot():
-    if shoot_cooldown > 0:
+    if shoot_cooldown > 0.0 or is_reloading:
         return
-    shoot_cooldown = 0.28
+    if ammo <= 0:
+        reload_weapon()
+        return
+    ammo -= 1
+    weapon_ammo[weapon_index] = ammo
+    shoot_cooldown = weapon_cooldowns[weapon_index]
     var direction = -camera.global_transform.basis.z
-    shot.emit(camera.global_position, direction)
+    shot.emit(camera.global_position, direction, weapon_damage[weapon_index], weapon_distances[weapon_index])
 
 func equip_weapon(index: int):
     if index < 0 or index >= weapon_names.size():
@@ -247,5 +252,39 @@ func toggle_zoom():
 func take_hit():
     if invulnerability > 0:
         return
-    invulnerability = 1.0
+    invulnerability = 0.8
+    var damage_taken := 20
+    var absorbed = min(shield, damage_taken)
+    shield -= absorbed
+    health = max(0, health - (damage_taken - absorbed))
     hit.emit()
+
+func set_character(character_id: int):
+    var mat := StandardMaterial3D.new()
+    if character_id == 0:
+        var box := BoxMesh.new()
+        box.size = Vector3(0.9, 1.25, 0.55)
+        body_mesh.mesh = box
+        mat.albedo_color = Color("#f5d52f")
+    elif character_id == 1:
+        var capsule := CapsuleMesh.new()
+        capsule.radius = 0.42
+        capsule.height = 1.55
+        body_mesh.mesh = capsule
+        mat.albedo_color = Color("#f4d21e")
+    else:
+        var capsule := CapsuleMesh.new()
+        capsule.radius = 0.42
+        capsule.height = 1.55
+        body_mesh.mesh = capsule
+        mat.albedo_color = Color("#36c985")
+    body_mesh.material_override = mat
+
+func collect_loot(kind: String, amount: int, weapon_id: int = -1):
+    if kind == "shield":
+        shield = min(100, shield + amount)
+    elif kind == "ammo":
+        weapon_reserve[weapon_index] += amount
+        reserve_ammo = weapon_reserve[weapon_index]
+    elif kind == "weapon" and weapon_id >= 0:
+        equip_weapon(weapon_id)
