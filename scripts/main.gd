@@ -624,7 +624,8 @@ func _begin_bus_phase():
 func _create_flying_bus():
     var bus := Node3D.new()
     bus.name = "FlyingBattleBus"
-    bus.position = Vector3(-90, 24, 0)
+    # O ônibus cruza perto do jogador para aparecer na câmera durante a fase inicial.
+    bus.position = player.global_position + Vector3(-20, 0, 0)
     add_child(bus)
     var body_mat := StandardMaterial3D.new()
     body_mat.albedo_color = Color("#3d83d5")
@@ -652,7 +653,7 @@ func _create_flying_bus():
     balloon.material_override = balloon_mat
     bus.add_child(balloon)
     var bus_tween := create_tween()
-    bus_tween.tween_property(bus, "position", Vector3(90, 24, 0), 18.0)
+    bus_tween.tween_property(bus, "position", player.global_position + Vector3(20, 0, 0), 12.0)
     bus_tween.finished.connect(func():
         if is_instance_valid(bus):
             bus.queue_free()
