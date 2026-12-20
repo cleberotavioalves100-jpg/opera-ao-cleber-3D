@@ -37,7 +37,7 @@ func _ready():
     _make_character_menu()
 
 func _process(delta):
-    if game_over:
+    if game_over or (is_instance_valid(menu_overlay) and menu_overlay.visible):
         return
     spawn_timer += delta
     if spawn_timer > max(1.0, 3.2 - score * 0.015):
