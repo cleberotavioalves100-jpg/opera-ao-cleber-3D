@@ -15,6 +15,18 @@ var camera_pitch := 0.0
 var first_person := true
 var mouse_sensitivity := 0.003
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var weapon_index := 0
+var weapon_names := ["GLOCK", "AK-47", "DOZE"]
+var weapon_cooldowns := [0.28, 0.12, 0.72]
+var weapon_magazines := [12, 24, 4]
+var weapon_distances := [35.0, 50.0, 30.0]
+var ammo := 12
+var reserve_ammo := 72
+var reload_timer := 0.0
+var is_reloading := false
+var zoom_enabled := false
+var normal_fov := 75.0
+var zoom_fov := 30.0
 
 func _ready():
     _build_player()
@@ -102,6 +114,14 @@ func _unhandled_input(event):
 
 func _physics_process(delta):
     shoot_cooldown = max(0.0, shoot_cooldown - delta)
+    if is_reloading:
+        reload_timer -= delta
+        if reload_timer <= 0.0:
+            var needed = weapon_magazines[weapon_index] - ammo
+            var loaded = min(needed, reserve_ammo)
+            ammo += loaded
+            reserve_ammo -= loaded
+            is_reloading = false
     invulnerability = max(0.0, invulnerability - delta)
 
     var x := 0.0
