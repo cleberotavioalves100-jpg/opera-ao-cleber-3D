@@ -269,6 +269,28 @@ func _make_ui():
     build_button.pressed.connect(build_wall)
     layer.add_child(build_button)
 
+    var top_right := HBoxContainer.new()
+    top_right.position = Vector2(790, 12)
+    top_right.add_theme_constant_override("separation", 8)
+    layer.add_child(top_right)
+
+    var home_button := Button.new()
+    home_button.text = "⌂"
+    home_button.tooltip_text = "Menu"
+    home_button.custom_minimum_size = Vector2(54, 48)
+    home_button.add_theme_font_size_override("font_size", 26)
+    home_button.pressed.connect(_show_menu)
+    top_right.add_child(home_button)
+
+    var settings_button := Button.new()
+    settings_button.text = "⚙"
+    settings_button.tooltip_text = "Configurações"
+    settings_button.custom_minimum_size = Vector2(54, 48)
+    settings_button.add_theme_font_size_override("font_size", 26)
+    settings_button.pressed.connect(_open_settings)
+    top_right.add_child(settings_button)
+
+
     var crosshair = Label.new()
     crosshair.text = "+"
     crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -402,6 +424,43 @@ func _create_end_screens():
     play.custom_minimum_size = Vector2(230, 58)
     play.pressed.connect(_start_game)
     menu_column.add_child(play)
+
+
+func _open_settings():
+    if not is_instance_valid(menu_overlay):
+        return
+    menu_overlay.visible = true
+    var column = menu_overlay.get_child(0).get_child(0)
+    for child in column.get_children():
+        child.queue_free()
+    var title := Label.new()
+    title.text = "CONFIGURAÇÕES"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 32)
+    column.add_child(title)
+
+    var map_label := Label.new()
+    map_label.text = "TAMANHO DO MAPA"
+    column.add_child(map_label)
+    var map_size := OptionButton.new()
+    map_size.add_item("Pequeno", 0)
+    map_size.add_item("Médio", 1)
+    map_size.add_item("Grande", 2)
+    map_size.select(1)
+    column.add_child(map_size)
+
+    var close_button := Button.new()
+    close_button.text = "VOLTAR AO JOGO"
+    close_button.pressed.connect(func():
+        menu_overlay.visible = false
+        _start_game_if_needed()
+    )
+    column.add_child(close_button)
+
+func _start_game_if_needed():
+    if is_instance_valid(player) and not game_over:
+        player.set_physics_process(true)
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _show_menu():
     game_over_overlay.visible = false
