@@ -142,7 +142,7 @@ func _make_world():
     var floor_body = StaticBody3D.new()
     var floor_mesh = MeshInstance3D.new()
     var plane = PlaneMesh.new()
-    plane.size = Vector2(260, 260)
+    plane.size = Vector2(380, 380)
     floor_mesh.mesh = plane
     var mat = StandardMaterial3D.new()
     mat.albedo_color = Color(0.19, 0.34, 0.27)
@@ -152,14 +152,14 @@ func _make_world():
     floor_body.add_child(floor_mesh)
     var collision = CollisionShape3D.new()
     var shape = BoxShape3D.new()
-    shape.size = Vector3(260, 0.2, 260)
+    shape.size = Vector3(380, 0.2, 380)
     collision.shape = shape
     collision.position.y = -0.1
     floor_body.add_child(collision)
     floor_body.position.y = -0.15
     add_child(floor_body)
 
-    for i in range(52):
+    for i in range(76):
         var block = MeshInstance3D.new()
         var box = BoxMesh.new()
         box.size = Vector3(randf_range(1.2, 3.0), randf_range(1.0, 3.5), randf_range(1.2, 3.0))
@@ -167,7 +167,7 @@ func _make_world():
         var bm = StandardMaterial3D.new()
         bm.albedo_color = [Color("#66788a"), Color("#9a795d"), Color("#526b65")][i % 3]
         block.material_override = bm
-        block.position = Vector3(randf_range(-112, 112), box.size.y / 2.0, randf_range(-112, 112))
+        block.position = Vector3(randf_range(-165, 165), box.size.y / 2.0, randf_range(-112, 112))
         add_child(block)
 
         # Colisão para o jogador poder subir e ficar em cima do bloco.
@@ -180,6 +180,32 @@ func _make_world():
         block_body.position = block.position
         add_child(block_body)
 
+    # Novas regiões periféricas: torres, postos e ruínas para explorar.
+    _add_cloud(Vector3(112, 24, -118), 1.0)
+    _add_cloud(Vector3(-125, 21, 115), 0.9)
+    for landmark in [
+        Vector3(145, 0, -130),
+        Vector3(-148, 0, 132),
+        Vector3(145, 0, 142),
+        Vector3(-140, 0, -145)
+    ]:
+        var landmark_block := MeshInstance3D.new()
+        var landmark_mesh := BoxMesh.new()
+        landmark_mesh.size = Vector3(10, 7, 10)
+        landmark_block.mesh = landmark_mesh
+        var landmark_mat := StandardMaterial3D.new()
+        landmark_mat.albedo_color = Color("#687c91")
+        landmark_block.material_override = landmark_mat
+        landmark_block.position = landmark + Vector3(0, 3.5, 0)
+        add_child(landmark_block)
+        var landmark_body := StaticBody3D.new()
+        var landmark_collision := CollisionShape3D.new()
+        var landmark_shape := BoxShape3D.new()
+        landmark_shape.size = landmark_mesh.size
+        landmark_collision.shape = landmark_shape
+        landmark_body.add_child(landmark_collision)
+        landmark_body.position = landmark_block.position
+        add_child(landmark_body)
 
 func _make_grass():
     # A grama usa MultiMesh: milhares de lâminas em uma única chamada de desenho.
@@ -198,7 +224,7 @@ func _make_grass():
     grass_multimesh.use_colors = true
     grass_multimesh.mesh = blade_mesh
 
-    var blade_count := 1500
+    var blade_count := 2100
     grass_multimesh.instance_count = blade_count
 
     var grass_colors := [
@@ -216,7 +242,7 @@ func _make_grass():
         var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, lean)
         basis = basis.scaled(Vector3(blade_width, blade_height / 0.38, blade_width))
         var blade_position := Vector3(
-            randf_range(-118.0, 118.0),
+            randf_range(-170.0, 170.0),
             blade_height * 0.48,
             randf_range(-118.0, 118.0)
         )
@@ -233,7 +259,7 @@ func _make_grass():
     for i in range(55):
         var flower := Node3D.new()
         flower.add_to_group("performance_decoration")
-        flower.position = Vector3(randf_range(-116, 116), 0.0, randf_range(-116, 116))
+        flower.position = Vector3(randf_range(-165, 165), 0.0, randf_range(-116, 116))
 
         var stem := MeshInstance3D.new()
         var stem_mesh := CylinderMesh.new()
