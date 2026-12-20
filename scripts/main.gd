@@ -150,30 +150,58 @@ func _make_world():
 
 
 func _make_grass():
-    var grass_materials: Array[StandardMaterial3D] = []
-    for color in [Color("#347d35"), Color("#4d9b45"), Color("#65a94c"), Color("#2d7138")]:
-        var material := StandardMaterial3D.new()
-        material.albedo_color = color
-        material.roughness = 1.0
-        grass_materials.append(material)
-    for i in range(420):
-        var tuft := Node3D.new()
-        tuft.position = Vector3(randf_range(-118, 118), 0.0, randf_range(-118, 118))
-        tuft.rotation.y = randf_range(0.0, TAU)
-        tuft.scale = Vector3.ONE * randf_range(0.75, 1.35)
-        add_child(tuft)
-        for j in range(randi_range(4, 6)):
-            var blade := MeshInstance3D.new()
-            var mesh := BoxMesh.new()
-            mesh.size = Vector3(randf_range(0.045, 0.075), randf_range(0.22, 0.52), 0.035)
-            blade.mesh = mesh
-            blade.position = Vector3(randf_range(-0.16, 0.16), mesh.size.y * 0.48, randf_range(-0.16, 0.16))
-            blade.rotation = Vector3(randf_range(-0.12, 0.12), randf_range(0.0, TAU), randf_range(-0.38, 0.38))
-            blade.material_override = grass_materials[randi_range(0, grass_materials.size() - 1)]
-            tuft.add_child(blade)
-    for i in range(85):
+    # A grama usa MultiMesh: milhares de lâminas em uma única chamada de desenho.
+    # Isso reduz bastante o custo de inicialização e renderização em celulares.
+    var blade_mesh := BoxMesh.new()
+    blade_mesh.size = Vector3(0.055, 0.38, 0.035)
+
+    var grass_material := StandardMaterial3D.new()
+    grass_material.vertex_color_use_as_albedo = true
+    grass_material.roughness = 1.0
+    grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    blade_mesh.material = grass_material
+
+    var grass_multimesh := MultiMesh.new()
+    grass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    grass_multimesh.use_colors = true
+    grass_multimesh.mesh = blade_mesh
+
+    var blade_count := 1500
+    grass_multimesh.instance_count = blade_count
+
+    var grass_colors := [
+        Color("#347d35"),
+        Color("#4d9b45"),
+        Color("#65a94c"),
+        Color("#2d7138")
+    ]
+
+    for i in range(blade_count):
+        var blade_height := randf_range(0.22, 0.52)
+        var blade_width := randf_range(0.75, 1.25)
+        var yaw := randf_range(0.0, TAU)
+        var lean := randf_range(-0.22, 0.22)
+        var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, lean)
+        basis = basis.scaled(Vector3(blade_width, blade_height / 0.38, blade_width))
+        var blade_position := Vector3(
+            randf_range(-118.0, 118.0),
+            blade_height * 0.48,
+            randf_range(-118.0, 118.0)
+        )
+        grass_multimesh.set_instance_transform(i, Transform3D(basis, blade_position))
+        grass_multimesh.set_instance_color(i, grass_colors[randi_range(0, grass_colors.size() - 1)])
+
+    var grass_instance := MultiMeshInstance3D.new()
+    grass_instance.name = "GrassMultiMesh"
+    grass_instance.multimesh = grass_multimesh
+    grass_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(grass_instance)
+
+    # Flores decorativas em quantidade moderada.
+    for i in range(55):
         var flower := Node3D.new()
         flower.position = Vector3(randf_range(-116, 116), 0.0, randf_range(-116, 116))
+
         var stem := MeshInstance3D.new()
         var stem_mesh := CylinderMesh.new()
         stem_mesh.top_radius = 0.018
@@ -185,6 +213,7 @@ func _make_grass():
         stem_mat.albedo_color = Color("#367d36")
         stem.material_override = stem_mat
         flower.add_child(stem)
+
         var bloom := MeshInstance3D.new()
         var bloom_mesh := SphereMesh.new()
         bloom_mesh.radius = 0.075
