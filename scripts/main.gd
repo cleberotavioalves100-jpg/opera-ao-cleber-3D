@@ -51,6 +51,7 @@ func _ready():
     _make_character_menu()
     _make_buildings()
     _make_battle_royale_island()
+    _make_mountains_and_landmarks()
     _spawn_loot(Vector3(-8, 0, -7), "weapon", 1)
     _spawn_loot(Vector3(8, 0, -9), "weapon", 2)
     _spawn_loot(Vector3(0, 0, -15), "ammo", 0)
@@ -1385,3 +1386,70 @@ func _add_island_tree(where: Vector3):
     crown_material.roughness = 1.0
     crown.material_override = crown_material
     add_child(crown)
+
+
+func _make_mountains_and_landmarks():
+    # Montanhas baixas nas bordas para dar contorno à ilha sem bloquear o centro.
+    var mountain_data := [
+        [Vector3(-112, 0, -72), Vector3(24, 15, 22)],
+        [Vector3(-112, 0, 38), Vector3(28, 19, 26)],
+        [Vector3(-72, 0, 112), Vector3(25, 16, 24)],
+        [Vector3(8, 0, 116), Vector3(30, 21, 28)],
+        [Vector3(92, 0, 104), Vector3(28, 18, 25)],
+        [Vector3(116, 0, 38), Vector3(22, 16, 30)],
+        [Vector3(112, 0, -72), Vector3(25, 17, 24)],
+        [Vector3(38, 0, -116), Vector3(30, 20, 25)]
+    ]
+    for item in mountain_data:
+        _add_island_mountain(item[0], item[1])
+
+    # Construções maiores para funcionarem como marcos visuais e áreas de exploração.
+    _add_large_landmark(Vector3(-38, 0, -28), Vector3(9, 7, 8), Color("#b97842"), "TORRE DA VILA")
+    _add_large_landmark(Vector3(36, 0, -34), Vector3(10, 8, 9), Color("#548ba8"), "ARMAZÉM DO PORTO")
+    _add_large_landmark(Vector3(52, 0, -68), Vector3(12, 6, 10), Color("#647b72"), "USINA")
+
+
+func _add_island_mountain(where: Vector3, dimensions: Vector3):
+    var mountain := StaticBody3D.new()
+    mountain.position = where + Vector3(0, dimensions.y * 0.32, 0)
+    var rock := MeshInstance3D.new()
+    var rock_mesh := SphereMesh.new()
+    rock_mesh.radius = 1.0
+    rock_mesh.height = 2.0
+    rock.mesh = rock_mesh
+    rock.scale = dimensions * 0.5
+    var rock_material := StandardMaterial3D.new()
+    rock_material.albedo_color = Color("#687b68")
+    rock_material.roughness = 1.0
+    rock.material_override = rock_material
+    mountain.add_child(rock)
+    var collision := CollisionShape3D.new()
+    var shape := SphereShape3D.new()
+    shape.radius = maxf(dimensions.x, maxf(dimensions.y, dimensions.z)) * 0.42
+    collision.shape = shape
+    collision.scale = Vector3(dimensions.x, dimensions.y, dimensions.z) / maxf(dimensions.x, maxf(dimensions.y, dimensions.z))
+    mountain.add_child(collision)
+    add_child(mountain)
+
+
+func _add_large_landmark(where: Vector3, dimensions: Vector3, tint: Color, title_text: String):
+    var building := StaticBody3D.new()
+    building.position = where
+    var wall_material := StandardMaterial3D.new()
+    wall_material.albedo_color = tint
+    wall_material.roughness = 0.9
+    var roof_material := StandardMaterial3D.new()
+    roof_material.albedo_color = tint.darkened(0.35)
+    _building_box(building, Vector3(0, dimensions.y * 0.5, 0), dimensions, wall_material)
+    _building_box(building, Vector3(0, dimensions.y + 0.35, 0), Vector3(dimensions.x + 1.2, 0.7, dimensions.z + 1.2), roof_material)
+    add_child(building)
+    var sign := Label3D.new()
+    sign.text = title_text
+    sign.position = where + Vector3(0, dimensions.y + 2.0, 0)
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    sign.font_size = 38
+    sign.pixel_size = 0.012
+    sign.outline_size = 7
+    sign.modulate = Color("#fff1bd")
+    sign.no_depth_test = true
+    add_child(sign)
