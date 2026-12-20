@@ -14,6 +14,7 @@ var life_label: Label
 var message_label: Label
 var touch_move := Vector2.ZERO
 var fire_pressed := false
+var ui_layer: CanvasLayer
 var game_over_overlay: ColorRect
 var menu_overlay: ColorRect
 
@@ -89,6 +90,7 @@ func _make_world():
 
 func _make_ui():
     var layer = CanvasLayer.new()
+    ui_layer = layer
     add_child(layer)
     var panel = PanelContainer.new()
     panel.position = Vector2(14, 12)
