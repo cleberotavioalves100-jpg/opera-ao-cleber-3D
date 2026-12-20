@@ -159,14 +159,16 @@ func _refresh_weapon_models():
     var third := get_node_or_null("ThirdPersonWeapon")
     var first := camera.get_node_or_null("FirstPersonWeapon") if is_instance_valid(camera) else null
     if is_instance_valid(third):
-        for child in third.get_children():
-            if child.name.begins_with("Weapon") or child.name == "FrontSight" or child.name == "ShotgunForeEnd":
-                child.queue_free()
+        for child in third.get_children().duplicate():
+            if child.name != "RightSleeve" and child.name != "RightGlove":
+                third.remove_child(child)
+                child.free()
         _build_weapon_model(third, false)
     if is_instance_valid(first):
-        for child in first.get_children():
-            if child.name.begins_with("Weapon") or child.name == "FrontSight" or child.name == "ShotgunForeEnd":
-                child.queue_free()
+        for child in first.get_children().duplicate():
+            if child.name != "RightSleeve" and child.name != "RightGlove":
+                first.remove_child(child)
+                child.free()
         _build_weapon_model(first, true)
 
 func _build_camera():
@@ -425,10 +427,14 @@ func collect_loot(kind: String, amount: int, weapon_id: int = -1):
     if kind == "shield":
         shield = min(100, shield + amount)
     elif kind == "ammo":
-        weapon_reserve[weapon_index] += amount
-        reserve_ammo = weapon_reserve[weapon_index]
+        var target_weapon := weapon_index if weapon_id < 0 else clampi(weapon_id, 0, weapon_names.size() - 1)
+        weapon_reserve[target_weapon] += amount
+        if target_weapon == weapon_index:
+            reserve_ammo = weapon_reserve[target_weapon]
     elif kind == "weapon" and weapon_id >= 0:
         equip_weapon(weapon_id)
+        weapon_reserve[weapon_id] += amount
+        reserve_ammo = weapon_reserve[weapon_id]
 
 func request_mobile_jump():
     mobile_jump_requested = true
