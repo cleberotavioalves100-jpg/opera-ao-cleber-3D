@@ -443,8 +443,8 @@ func _on_player_shot(origin: Vector3, direction: Vector3, damage: int, shot_dist
     bullet.material_override = bullet_material
     add_child(bullet)
     bullet.global_position = origin
-    _play_tone([520.0, 260.0, 130.0][player.weapon_index], 0.055)\n    var bullet_tween = create_tween()
-    var shot_distance: float = player.weapon_distances[player.weapon_index]
+    _play_tone([520.0, 260.0, 130.0][player.weapon_index], 0.055)
+    var bullet_tween = create_tween()
     bullet_tween.tween_property(bullet, "global_position", origin + direction * shot_distance, 0.32)
     bullet_tween.finished.connect(func(): bullet.queue_free())
 
@@ -459,6 +459,53 @@ func _on_player_shot(origin: Vector3, direction: Vector3, damage: int, shot_dist
 func _on_enemy_destroyed(enemy):
     enemies.erase(enemy)
     score += 10
+    if randf() < 0.85:
+        _spawn_loot(enemy.global_position)
+
+func _spawn_loot(where: Vector3):
+    var loot = Area3D.new()
+    loot.position = where + Vector3(0, 0.6, 0)
+    var mesh = MeshInstance3D.new()
+    var sphere = SphereMesh.new()
+    sphere.radius = 0.32
+    sphere.height = 0.64
+    mesh.mesh = sphere
+    var roll = randi_range(0, 2)
+    var kind = ["shield", "ammo", "weapon"][roll]
+    var weapon_id = randi_range(0, 2)
+    var material = StandardMaterial3D.new()
+    material.albedo_color = Color("#35bfff") if kind == "shield" else (Color("#f4d34e") if kind == "ammo" else Color("#a77bff"))
+    mesh.material_override = material
+    loot.add_child(mesh)
+    var collision = CollisionShape3D.new()
+    var sphere_shape = SphereShape3D.new()
+    sphere_shape.radius = 0.8
+    collision.shape = sphere_shape
+    loot.add_child(collision)
+    loot.body_entered.connect(func(body):
+        if body == player:
+            player.collect_loot(kind, 40 if kind == "shield" else 30, weapon_id)
+            _play_tone(720.0, 0.09)
+            loot.queue_free()
+    )
+    add_child(loot)
+
+func _play_tone(frequency: float, duration: float):
+    var wav = AudioStreamWAV.new()
+    wav.format = AudioStreamWAV.FORMAT_16_BITS
+    wav.mix_rate = 22050
+    wav.stereo = false
+    var bytes = PackedByteArray()
+    for i in range(int(22050.0 * duration)):
+        var sample = int(sin(TAU * frequency * float(i) / 22050.0) * 4500.0)
+        bytes.append(sample & 255)
+        bytes.append((sample >> 8) & 255)
+    wav.data = bytes
+    var sound = AudioStreamPlayer.new()
+    sound.stream = wav
+    add_child(sound)
+    sound.finished.connect(sound.queue_free)
+    sound.play()
 
 func _on_player_hit():
     if game_over:
