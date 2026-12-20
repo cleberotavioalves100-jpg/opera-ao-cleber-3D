@@ -66,15 +66,19 @@ func _build_player():
     head.position.y = 1.85
     add_child(head)
 
-    var gun = MeshInstance3D.new()
-    var gunmesh = BoxMesh.new()
-    gunmesh.size = Vector3(0.18, 0.18, 0.8)
-    gun.mesh = gunmesh
-    var gm = StandardMaterial3D.new()
-    gm.albedo_color = Color("#303b50")
-    gun.material_override = gm
-    gun.position = Vector3(0.35, 1.2, -0.48)
-    add_child(gun)
+    # Braço direito e arma estilizada para a visão em terceira pessoa.
+    var third_person_rig := Node3D.new()
+    third_person_rig.name = "ThirdPersonWeapon"
+    third_person_rig.position = Vector3(0.43, 1.28, -0.38)
+    add_child(third_person_rig)
+    var sleeve_mat := StandardMaterial3D.new()
+    sleeve_mat.albedo_color = Color("#263b55")
+    _add_weapon_box(third_person_rig, "RightSleeve", Vector3(0.22, 0.24, 0.48), Vector3(0.02, -0.04, 0.12), sleeve_mat)
+    var glove_mat := StandardMaterial3D.new()
+    glove_mat.albedo_color = Color("#20252d")
+    _add_weapon_box(third_person_rig, "RightGlove", Vector3(0.19, 0.15, 0.18), Vector3(0.02, -0.13, -0.22), glove_mat)
+    _build_weapon_model(third_person_rig, false)
+
 
     var shape = CollisionShape3D.new()
     var capsule = CapsuleShape3D.new()
@@ -84,10 +88,99 @@ func _build_player():
     shape.position.y = 0.9
     add_child(shape)
 
+
+func _add_weapon_box(parent: Node3D, node_name: String, box_size: Vector3, local_pos: Vector3, material: StandardMaterial3D):
+    var part := MeshInstance3D.new()
+    part.name = node_name
+    var mesh := BoxMesh.new()
+    mesh.size = box_size
+    part.mesh = mesh
+    part.position = local_pos
+    part.material_override = material
+    parent.add_child(part)
+    return part
+
+func _add_weapon_cylinder(parent: Node3D, node_name: String, radius: float, height: float, local_pos: Vector3, material: StandardMaterial3D):
+    var part := MeshInstance3D.new()
+    part.name = node_name
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    part.mesh = mesh
+    part.position = local_pos
+    part.rotation.x = PI / 2.0
+    part.material_override = material
+    parent.add_child(part)
+    return part
+
+func _build_weapon_model(parent: Node3D, first_person_view: bool):
+    var dark := StandardMaterial3D.new()
+    dark.albedo_color = Color("#252b35")
+    dark.metallic = 0.55
+    dark.roughness = 0.38
+    var metal := StandardMaterial3D.new()
+    metal.albedo_color = Color("#566273")
+    metal.metallic = 0.7
+    metal.roughness = 0.32
+    var grip := StandardMaterial3D.new()
+    grip.albedo_color = Color("#704b35")
+    grip.roughness = 0.85
+
+    # Peças geométricas simples: modelo de jogo estilizado, sem mecanismo funcional.
+    var receiver_size := Vector3(0.16, 0.16, 0.48)
+    var barrel_length := 0.30
+    if weapon_index == 1:
+        receiver_size = Vector3(0.19, 0.18, 0.62)
+        barrel_length = 0.48
+    elif weapon_index == 2:
+        receiver_size = Vector3(0.23, 0.20, 0.55)
+        barrel_length = 0.38
+
+    _add_weapon_box(parent, "WeaponReceiver", receiver_size, Vector3(0, 0, -0.05), dark)
+    _add_weapon_cylinder(parent, "WeaponBarrel", 0.035 if weapon_index != 2 else 0.055, barrel_length, Vector3(0, 0.015, -0.43 - (barrel_length - 0.30) * 0.5), metal)
+    _add_weapon_box(parent, "WeaponTop", Vector3(0.10, 0.055, receiver_size.z * 0.72), Vector3(0, 0.105, -0.07), metal)
+    _add_weapon_box(parent, "WeaponGrip", Vector3(0.11, 0.22, 0.13), Vector3(0, -0.17, 0.09), grip)
+    if weapon_index == 1:
+        _add_weapon_box(parent, "WeaponStock", Vector3(0.15, 0.15, 0.28), Vector3(0, 0.015, 0.37), grip)
+        _add_weapon_box(parent, "WeaponMagazine", Vector3(0.13, 0.25, 0.17), Vector3(0, -0.19, -0.04), dark)
+        _add_weapon_box(parent, "FrontSight", Vector3(0.045, 0.09, 0.06), Vector3(0, 0.13, -0.42), metal)
+    elif weapon_index == 2:
+        _add_weapon_box(parent, "ShotgunForeEnd", Vector3(0.20, 0.13, 0.24), Vector3(0, -0.035, -0.30), grip)
+        _add_weapon_box(parent, "ShotgunStock", Vector3(0.16, 0.16, 0.25), Vector3(0, 0.015, 0.34), grip)
+    else:
+        _add_weapon_box(parent, "PistolSlide", Vector3(0.17, 0.07, 0.32), Vector3(0, 0.12, -0.08), metal)
+
+func _refresh_weapon_models():
+    var third := get_node_or_null("ThirdPersonWeapon")
+    var first := camera.get_node_or_null("FirstPersonWeapon") if is_instance_valid(camera) else null
+    if is_instance_valid(third):
+        for child in third.get_children():
+            if child.name.begins_with("Weapon") or child.name == "FrontSight" or child.name == "ShotgunForeEnd":
+                child.queue_free()
+        _build_weapon_model(third, false)
+    if is_instance_valid(first):
+        for child in first.get_children():
+            if child.name.begins_with("Weapon") or child.name == "FrontSight" or child.name == "ShotgunForeEnd":
+                child.queue_free()
+        _build_weapon_model(first, true)
+
 func _build_camera():
     camera = Camera3D.new()
     camera.current = true
     add_child(camera)
+    # Modelo 3D preso à câmera: aparece no canto inferior direito em primeira pessoa.
+    var first_person_rig := Node3D.new()
+    first_person_rig.name = "FirstPersonWeapon"
+    first_person_rig.position = Vector3(0.34, -0.30, -0.62)
+    camera.add_child(first_person_rig)
+    var sleeve_mat := StandardMaterial3D.new()
+    sleeve_mat.albedo_color = Color("#263b55")
+    _add_weapon_box(first_person_rig, "RightSleeve", Vector3(0.20, 0.22, 0.42), Vector3(0.13, -0.16, 0.18), sleeve_mat)
+    var glove_mat := StandardMaterial3D.new()
+    glove_mat.albedo_color = Color("#20252d")
+    _add_weapon_box(first_person_rig, "RightGlove", Vector3(0.17, 0.14, 0.17), Vector3(0.08, -0.10, -0.12), glove_mat)
+    _build_weapon_model(first_person_rig, true)
     _update_camera()
 
 func _update_camera():
@@ -97,6 +190,8 @@ func _update_camera():
         camera.rotation = Vector3(-camera_pitch, camera_yaw - rotation.y, 0)
         body_mesh.visible = false
         head_mesh.visible = false
+        get_node("ThirdPersonWeapon").visible = false
+        camera.get_node("FirstPersonWeapon").visible = true
     else:
         # Terceira pessoa: câmera atrás e um pouco acima do personagem.
         var distance := 6.0
@@ -105,6 +200,8 @@ func _update_camera():
         camera.look_at(global_position + Vector3(0, 1.2, 0), Vector3.UP)
         body_mesh.visible = true
         head_mesh.visible = true
+        get_node("ThirdPersonWeapon").visible = true
+        camera.get_node("FirstPersonWeapon").visible = false
 
 func _unhandled_input(event):
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -256,6 +353,7 @@ func equip_weapon(index: int):
     if index < 0 or index >= weapon_names.size():
         return
     weapon_index = index
+    _refresh_weapon_models()
     ammo = weapon_ammo[index]
     reserve_ammo = weapon_reserve[index]
     is_reloading = false
