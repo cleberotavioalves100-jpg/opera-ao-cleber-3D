@@ -195,8 +195,14 @@ func _physics_process(delta):
     var forward := Vector3(-sin(camera_yaw), 0, -cos(camera_yaw))
     var right := Vector3(cos(camera_yaw), 0, -sin(camera_yaw))
     var move_dir := (right * input_dir.x + forward * -input_dir.y).normalized()
-    velocity.x = move_dir.x * speed
-    velocity.z = move_dir.z * speed
+    var moving_fast := Input.is_key_pressed(KEY_SHIFT) and stamina > 0.0 and input_dir.length() > 0.1
+    if moving_fast:
+        stamina = max(0.0, stamina - 24.0 * delta)
+    else:
+        stamina = min(100.0, stamina + 16.0 * delta)
+    var current_speed := 9.0 if moving_fast else speed
+    velocity.x = move_dir.x * current_speed
+    velocity.z = move_dir.z * current_speed
 
     if not is_on_floor():
         velocity.y -= gravity * delta
