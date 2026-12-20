@@ -45,6 +45,7 @@ var joystick_hint_label: Label
 var mobile_control_nodes: Array[Control] = []
 var mobile_game_controls_enabled := true
 var build_tool_active := false
+var build_action_was_pressed := false
 
 func _ready():
     # Os toques da tela serão tratados pelo sistema multitouch abaixo.
@@ -79,6 +80,10 @@ func _process(delta):
     if input_mode_timer >= 0.35:
         input_mode_timer = 0.0
         _update_input_mode()
+    var build_input_now := build_tool_active and (fire_pressed or (not OS.has_feature("android") and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)))
+    if build_input_now and not build_action_was_pressed and not game_over and not (is_instance_valid(menu_overlay) and menu_overlay.visible):
+        build_selected_piece()
+    build_action_was_pressed = build_input_now
     if game_over or (is_instance_valid(menu_overlay) and menu_overlay.visible):
         return
     spawn_timer += delta
