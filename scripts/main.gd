@@ -70,6 +70,7 @@ func _ready():
     _spawn_loot(Vector3(0, 0, -15), "ammo", 0)
     _spawn_loot(Vector3(13, 0, -15), "ammo", 1)
     _spawn_loot(Vector3(-13, 0, -15), "ammo", 2)
+    _set_graphics_quality(graphics_quality)
 
 func _process(delta):
     if is_instance_valid(fps_label):
