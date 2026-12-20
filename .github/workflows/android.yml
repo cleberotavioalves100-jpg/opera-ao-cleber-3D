@@ -60,6 +60,7 @@ jobs:
 
       - name: Verificar projeto e exportar APK (diagnóstico detalhado)
         run: |
+          set -o pipefail
           mkdir -p build
           ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit --verbose 2>&1 | tee godot-import.log
           ./Godot_v4.3-stable_linux.x86_64 --headless --path . --export-release "Android" build/FORTLINE3D.apk --verbose 2>&1 | tee godot-export.log
