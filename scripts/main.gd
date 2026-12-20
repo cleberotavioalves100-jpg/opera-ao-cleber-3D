@@ -532,17 +532,34 @@ func _make_ui():
     menu_button.pressed.connect(_show_menu)
     top_right.add_child(menu_button)
 
+    var exit_button := Button.new()
+    exit_button.text = "SAIR"
+    exit_button.tooltip_text = "Sair do jogo"
+    exit_button.custom_minimum_size = Vector2(64, 48)
+    exit_button.pressed.connect(func(): get_tree().quit())
+    top_right.add_child(exit_button)
 
-    var crosshair = Label.new()
-    crosshair.text = "+"
+
+    var crosshair := Panel.new()
+    crosshair.name = "AimReticle"
     crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    crosshair.position = Vector2(-12, -22)
-    crosshair.add_theme_font_size_override("font_size", 34)
-    crosshair.add_theme_color_override("font_color", Color.WHITE)
-    crosshair.add_theme_color_override("font_shadow_color", Color.BLACK)
-    crosshair.add_theme_constant_override("shadow_offset_x", 2)
-    crosshair.add_theme_constant_override("shadow_offset_y", 2)
+    crosshair.position = Vector2(-13, -13)
+    crosshair.size = Vector2(26, 26)
+    crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var reticle_style := StyleBoxFlat.new()
+    reticle_style.bg_color = Color(0.02, 0.03, 0.04, 0.08)
+    reticle_style.border_color = Color(1.0, 1.0, 1.0, 0.95)
+    reticle_style.set_border_width_all(2)
+    reticle_style.set_corner_radius_all(20)
+    crosshair.add_theme_stylebox_override("panel", reticle_style)
     layer.add_child(crosshair)
+    var aim_dot := ColorRect.new()
+    aim_dot.color = Color(1.0, 0.10, 0.10, 1.0)
+    aim_dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    aim_dot.position = Vector2(-3, -3)
+    aim_dot.size = Vector2(6, 6)
+    aim_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    crosshair.add_child(aim_dot)
 
     var weapon_glock := Button.new()
     weapon_glock.text = "1"
@@ -654,8 +671,32 @@ func _make_ui():
     layer.add_child(jump_button)
     mobile_control_nodes.append(jump_button)
 
+    _style_mobile_hud_buttons(layer)
     _create_end_screens()
 
+
+
+func _style_mobile_hud_buttons(root: Node) -> void:
+    for child in root.get_children():
+        if child is Button:
+            var normal := StyleBoxFlat.new()
+            normal.bg_color = Color(0.025, 0.075, 0.13, 0.82)
+            normal.border_color = Color(0.30, 0.78, 1.0, 0.95)
+            normal.set_border_width_all(2)
+            normal.set_corner_radius_all(24)
+            normal.content_margin_left = 10
+            normal.content_margin_right = 10
+            normal.content_margin_top = 5
+            normal.content_margin_bottom = 5
+            child.add_theme_stylebox_override("normal", normal)
+            var hover := normal.duplicate()
+            hover.bg_color = Color(0.06, 0.24, 0.38, 0.94)
+            child.add_theme_stylebox_override("hover", hover)
+            var pressed := normal.duplicate()
+            pressed.bg_color = Color(0.08, 0.40, 0.62, 0.98)
+            child.add_theme_stylebox_override("pressed", pressed)
+        if child.get_child_count() > 0:
+            _style_mobile_hud_buttons(child)
 
 func _update_input_mode():
     var next_mode := "PC"
