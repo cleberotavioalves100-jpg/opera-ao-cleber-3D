@@ -33,7 +33,8 @@ var stamina := 100.0
 var weapon_damage := [20, 12, 45]
 var weapon_reserve := [72, 144, 24]
 var weapon_ammo := [12, 24, 4]
-var weapon_icons := ["🔫", "⚔", "▰"]
+var weapon_icons := ["GLOCK", "AK-47", "DOZE"]
+var mobile_look_touch := -1
 var loot_cooldown := 0.0
 
 func _ready():
@@ -139,6 +140,14 @@ func _unhandled_input(event):
         equip_weapon((weapon_index - 1 + weapon_names.size()) % weapon_names.size())
     elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
         toggle_zoom()
+    elif event is InputEventScreenTouch and event.pressed:
+        mobile_look_touch = event.index
+    elif event is InputEventScreenTouch and not event.pressed and event.index == mobile_look_touch:
+        mobile_look_touch = -1
+    elif event is InputEventScreenDrag and event.index == mobile_look_touch:
+        camera_yaw -= event.relative.x * 0.006
+        camera_pitch = clamp(camera_pitch + event.relative.y * 0.006, -1.2, 1.2)
+        _update_camera()
     elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -151,6 +160,8 @@ func _physics_process(delta):
             var loaded = min(needed, reserve_ammo)
             ammo += loaded
             reserve_ammo -= loaded
+            weapon_ammo[weapon_index] = ammo
+            weapon_reserve[weapon_index] = reserve_ammo
             is_reloading = false
     invulnerability = max(0.0, invulnerability - delta)
 
