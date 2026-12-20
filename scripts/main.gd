@@ -6,7 +6,7 @@ const EnemyScript = preload("res://scripts/enemy.gd")
 var player
 var enemies := []
 var score := 0
-var lives := 3
+var lives := 5
 var spawn_timer := 0.0
 var game_over := false
 var score_label: Label
@@ -14,6 +14,8 @@ var life_label: Label
 var message_label: Label
 var touch_move := Vector2.ZERO
 var fire_pressed := false
+var game_over_overlay: ColorRect
+var menu_overlay: ColorRect
 
 func _ready():
     _make_world()
@@ -99,7 +101,7 @@ func _make_ui():
     score_label.add_theme_font_size_override("font_size", 22)
     vbox.add_child(score_label)
     life_label = Label.new()
-    life_label.text = "VIDAS: 3"
+    life_label.text = "VIDAS: 5"
     life_label.add_theme_font_size_override("font_size", 20)
     vbox.add_child(life_label)
 
@@ -155,6 +157,80 @@ func _make_ui():
     right.button_down.connect(func(): touch_move.x = 1)
     right.button_up.connect(func(): if touch_move.x > 0: touch_move.x = 0)
 
+    _create_end_screens()
+
+func _create_end_screens():
+    game_over_overlay = ColorRect.new()
+    game_over_overlay.color = Color(0.55, 0.02, 0.04, 0.94)
+    game_over_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    game_over_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    game_over_overlay.visible = false
+    ui_layer.add_child(game_over_overlay)
+
+    var center = CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    game_over_overlay.add_child(center)
+    var column = VBoxContainer.new()
+    column.alignment = BoxContainer.ALIGNMENT_CENTER
+    column.add_theme_constant_override("separation", 18)
+    center.add_child(column)
+
+    var title = Label.new()
+    title.text = "FIM DE JOGO"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 52)
+    column.add_child(title)
+
+    var result = Label.new()
+    result.name = "ResultLabel"
+    result.text = "PONTOS: 0"
+    result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    result.add_theme_font_size_override("font_size", 25)
+    column.add_child(result)
+
+    var retry = Button.new()
+    retry.text = "RECOMEÇAR"
+    retry.custom_minimum_size = Vector2(230, 58)
+    retry.pressed.connect(func(): get_tree().reload_current_scene())
+    column.add_child(retry)
+
+    var menu = Button.new()
+    menu.text = "MENU"
+    menu.custom_minimum_size = Vector2(230, 58)
+    menu.pressed.connect(_show_menu)
+    column.add_child(menu)
+
+    menu_overlay = ColorRect.new()
+    menu_overlay.color = Color(0.035, 0.07, 0.12, 0.97)
+    menu_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    menu_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    menu_overlay.visible = false
+    ui_layer.add_child(menu_overlay)
+
+    var menu_center = CenterContainer.new()
+    menu_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    menu_overlay.add_child(menu_center)
+    var menu_column = VBoxContainer.new()
+    menu_column.alignment = BoxContainer.ALIGNMENT_CENTER
+    menu_column.add_theme_constant_override("separation", 18)
+    menu_center.add_child(menu_column)
+
+    var menu_title = Label.new()
+    menu_title.text = "OPERAÇÃO CLEBER 3D"
+    menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    menu_title.add_theme_font_size_override("font_size", 38)
+    menu_column.add_child(menu_title)
+
+    var play = Button.new()
+    play.text = "JOGAR"
+    play.custom_minimum_size = Vector2(230, 58)
+    play.pressed.connect(func(): get_tree().reload_current_scene())
+    menu_column.add_child(play)
+
+func _show_menu():
+    game_over_overlay.visible = false
+    menu_overlay.visible = true
+
 func _spawn_enemy():
     if enemies.size() >= 10:
         return
@@ -187,8 +263,14 @@ func _on_player_hit():
     if lives <= 0:
         game_over = true
         message_label.text = "FIM DE JOGO!  PONTOS: %d" % score
+        var result_label = game_over_overlay.find_child("ResultLabel", true, false)
+        if result_label:
+            result_label.text = "PONTOS: %d" % score
+        game_over_overlay.visible = true
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     else:
         message_label.text = "CUIDADO! RESTAM %d VIDAS" % lives
+        life_label.text = "VIDAS: %d" % lives
 
 func _input(event):
     if event is InputEventKey and event.pressed and event.keycode == KEY_R and game_over:
