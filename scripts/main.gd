@@ -197,15 +197,24 @@ func _make_ui():
     health_bar.add_theme_stylebox_override("fill", health_fill)
     vbox.add_child(health_bar)
     var shield_text = Label.new()
-    shield_text.text = "ESCUDO AZUL"
-    shield_text.add_theme_color_override("font_color", Color("#39bfff"))
+    shield_text.text = "ESCUDO AZUL  ✦"
+    shield_text.add_theme_color_override("font_color", Color("#65cfff"))
     vbox.add_child(shield_text)
     shield_bar = ProgressBar.new()
     shield_bar.max_value = 100
     shield_bar.value = 0
-    shield_bar.custom_minimum_size = Vector2(190, 14)
+    shield_bar.custom_minimum_size = Vector2(190, 17)
+    var shield_bg := StyleBoxFlat.new()
+    shield_bg.bg_color = Color("#102b49")
+    shield_bg.border_color = Color("#65cfff")
+    shield_bg.set_border_width_all(1)
+    shield_bg.set_corner_radius_all(5)
+    shield_bar.add_theme_stylebox_override("background", shield_bg)
     var shield_fill := StyleBoxFlat.new()
-    shield_fill.bg_color = Color("#279ee8")
+    shield_fill.bg_color = Color("#168fe0")
+    shield_fill.border_color = Color("#a8e8ff")
+    shield_fill.set_border_width_all(1)
+    shield_fill.set_corner_radius_all(5)
     shield_bar.add_theme_stylebox_override("fill", shield_fill)
     vbox.add_child(shield_bar)
     stamina_bar = ProgressBar.new()
@@ -253,6 +262,12 @@ func _make_ui():
     zoom_button.custom_minimum_size = Vector2(145, 55)
     zoom_button.pressed.connect(func(): player.toggle_zoom())
     layer.add_child(zoom_button)
+    var build_button = Button.new()
+    build_button.text = "CONSTRUIR PAREDE (B)"
+    build_button.position = Vector2(635, 350)
+    build_button.custom_minimum_size = Vector2(150, 55)
+    build_button.pressed.connect(build_wall)
+    layer.add_child(build_button)
 
     var crosshair = Label.new()
     crosshair.text = "+"
@@ -453,6 +468,30 @@ func _start_game():
     _spawn_enemy()
     _spawn_enemy()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func build_wall():
+    if not is_instance_valid(player) or menu_overlay.visible or game_over:
+        return
+    var wall := StaticBody3D.new()
+    var forward := Vector3(-sin(player.camera_yaw), 0, -cos(player.camera_yaw))
+    wall.position = player.global_position + forward * 2.8 + Vector3(0, 1.5, 0)
+    wall.rotation.y = player.camera_yaw
+    var wall_mesh := MeshInstance3D.new()
+    var wall_box := BoxMesh.new()
+    wall_box.size = Vector3(4.0, 3.0, 0.25)
+    wall_mesh.mesh = wall_box
+    var wall_mat := StandardMaterial3D.new()
+    wall_mat.albedo_color = Color("#8b9aa8")
+    wall_mat.roughness = 0.9
+    wall_mesh.material_override = wall_mat
+    wall.add_child(wall_mesh)
+    var collision := CollisionShape3D.new()
+    var wall_shape := BoxShape3D.new()
+    wall_shape.size = wall_box.size
+    collision.shape = wall_shape
+    wall.add_child(collision)
+    add_child(wall)
 
 func _spawn_enemy():
     if enemies.size() >= 10:
