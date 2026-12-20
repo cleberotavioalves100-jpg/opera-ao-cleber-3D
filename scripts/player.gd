@@ -10,6 +10,11 @@ var invulnerability := 0.0
 var camera: Camera3D
 var body_mesh: MeshInstance3D
 var head_mesh: MeshInstance3D
+var left_leg_pivot: Node3D
+var right_leg_pivot: Node3D
+var left_arm_pivot: Node3D
+var right_arm_pivot: Node3D
+var walk_phase := 0.0
 var camera_yaw := 0.0
 var camera_pitch := 0.0
 var first_person := true
@@ -72,6 +77,11 @@ func _build_player():
     head.position.y = 1.85
     add_child(head)
 
+    left_leg_pivot = _make_character_limb(Vector3(-0.19, 0.66, 0), 0.16, 0.78, Color("#263b55"))
+    right_leg_pivot = _make_character_limb(Vector3(0.19, 0.66, 0), 0.16, 0.78, Color("#263b55"))
+    left_arm_pivot = _make_character_limb(Vector3(-0.48, 1.27, 0), 0.13, 0.72, Color("#36c985"))
+    right_arm_pivot = _make_character_limb(Vector3(0.48, 1.27, 0), 0.13, 0.72, Color("#36c985"))
+
     # Braço direito e arma estilizada para a visão em terceira pessoa.
     var third_person_rig := Node3D.new()
     third_person_rig.name = "ThirdPersonWeapon"
@@ -94,6 +104,23 @@ func _build_player():
     shape.position.y = 0.9
     add_child(shape)
 
+
+func _make_character_limb(pos: Vector3, radius: float, height: float, color: Color) -> Node3D:
+    var pivot := Node3D.new()
+    pivot.position = pos
+    var limb := MeshInstance3D.new()
+    var capsule := CapsuleMesh.new()
+    capsule.radius = radius
+    capsule.height = height
+    limb.mesh = capsule
+    limb.position.y = -height * 0.34
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.85
+    limb.material_override = material
+    pivot.add_child(limb)
+    add_child(pivot)
+    return pivot
 
 func _add_weapon_box(parent: Node3D, node_name: String, box_size: Vector3, local_pos: Vector3, material: StandardMaterial3D):
     var part := MeshInstance3D.new()
@@ -374,6 +401,20 @@ func _physics_process(delta):
         invulnerability = 1.5
 
     move_and_slide()
+
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    if is_on_floor() and horizontal_speed > 0.25:
+        walk_phase += delta * (10.0 if moving_fast else 7.0)
+        left_leg_pivot.rotation.x = sin(walk_phase) * 0.62
+        right_leg_pivot.rotation.x = -sin(walk_phase) * 0.62
+        left_arm_pivot.rotation.x = -sin(walk_phase) * 0.42
+        right_arm_pivot.rotation.x = sin(walk_phase) * 0.42
+    else:
+        left_leg_pivot.rotation.x = lerp(left_leg_pivot.rotation.x, 0.0, delta * 9.0)
+        right_leg_pivot.rotation.x = lerp(right_leg_pivot.rotation.x, 0.0, delta * 9.0)
+        left_arm_pivot.rotation.x = lerp(left_arm_pivot.rotation.x, 0.0, delta * 9.0)
+        right_arm_pivot.rotation.x = lerp(right_arm_pivot.rotation.x, 0.0, delta * 9.0)
+
     if is_on_floor():
         var landed_parachute := get_node_or_null("ParachuteRig")
         if is_instance_valid(landed_parachute):
