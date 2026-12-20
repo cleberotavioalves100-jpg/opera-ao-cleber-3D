@@ -43,6 +43,7 @@ var input_mode_timer := 0.0
 var input_mode_label: Label
 var joystick_hint_label: Label
 var mobile_control_nodes: Array[Control] = []
+var mobile_game_controls_enabled := true
 
 func _ready():
     # Os toques da tela serão tratados pelo sistema multitouch abaixo.
@@ -586,9 +587,9 @@ func _update_input_mode():
     input_mode = next_mode
     for control in mobile_control_nodes:
         if is_instance_valid(control):
-            control.visible = input_mode == "CELULAR"
+            control.visible = mobile_game_controls_enabled and input_mode == "CELULAR"
     if is_instance_valid(joystick_hint_label):
-        joystick_hint_label.visible = input_mode == "CELULAR"
+        joystick_hint_label.visible = mobile_game_controls_enabled and input_mode == "CELULAR"
         joystick_hint_label.text = "TOQUE: controles na tela" if input_mode == "CELULAR" else ""
     if is_instance_valid(input_mode_label):
         input_mode_label.text = "MODO: " + input_mode
@@ -1362,6 +1363,7 @@ func _input(event):
         get_tree().reload_current_scene()
 
 func _set_mobile_game_controls_visible(visible: bool):
+    mobile_game_controls_enabled = visible
     for control in mobile_control_nodes:
         if is_instance_valid(control):
             control.visible = visible and input_mode == "CELULAR"
