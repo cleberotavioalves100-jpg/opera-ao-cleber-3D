@@ -147,7 +147,7 @@ func _make_world():
     var mat = StandardMaterial3D.new()
     mat.albedo_color = Color(0.19, 0.34, 0.27)
     mat.albedo_texture = load("res://assets/textures/ground_grass.svg")
-    mat.uv1_scale = Vector3(50, 50, 1)
+    mat.uv1_scale = Vector3(72, 72, 1)
     floor_mesh.material_override = mat
     floor_body.add_child(floor_mesh)
     var collision = CollisionShape3D.new()
