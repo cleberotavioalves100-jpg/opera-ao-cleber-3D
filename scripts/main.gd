@@ -385,6 +385,9 @@ func _make_ui():
     input_mode_label.add_theme_color_override("font_color", Color("#d9efff"))
     layer.add_child(input_mode_label)
 
+    # O minimapa fica atrás dos controles para nunca bloquear os toques.
+    _create_fortline_minimap(layer)
+
     var fire = Button.new()
     fire.text = "ATIRAR"
     fire.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -569,7 +572,6 @@ func _make_ui():
     layer.add_child(jump_button)
     mobile_control_nodes.append(jump_button)
 
-    _create_fortline_minimap(layer)
     _create_end_screens()
 
 
@@ -765,6 +767,8 @@ func _create_end_screens():
     menu_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
     menu_overlay.visible = false
     ui_layer.add_child(menu_overlay)
+    # O painel de menu fica abaixo dos botões permanentes do HUD.
+    ui_layer.move_child(menu_overlay, 0)
 
     var menu_center = CenterContainer.new()
     menu_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -791,6 +795,7 @@ func _open_settings():
     if not is_instance_valid(menu_overlay):
         return
     settings_from_menu = menu_overlay.visible
+    _set_mobile_game_controls_visible(false)
     menu_overlay.visible = true
     var column = menu_overlay.get_child(0).get_child(0)
     for child in column.get_children():
@@ -856,6 +861,7 @@ func _open_settings():
             _make_character_menu()
         else:
             menu_overlay.visible = false
+            _set_mobile_game_controls_visible(true)
             _start_game_if_needed()
     )
     column.add_child(close_button)
@@ -899,10 +905,12 @@ func _set_shadows(index: int):
 
 func _start_game_if_needed():
     if is_instance_valid(player) and not game_over:
+        _set_mobile_game_controls_visible(true)
         player.set_physics_process(true)
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _show_menu():
+    _set_mobile_game_controls_visible(false)
     game_over_overlay.visible = false
     if is_instance_valid(player):
         player.set_physics_process(false)
@@ -917,6 +925,7 @@ func _show_menu():
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _make_character_menu():
+    _set_mobile_game_controls_visible(false)
     menu_overlay.visible = true
     menu_overlay.color = Color(0.015, 0.035, 0.07, 0.28)
     var column = menu_overlay.get_child(0).get_child(0)
@@ -982,6 +991,7 @@ func _start_game():
 
 func _begin_bus_phase():
     menu_overlay.visible = false
+    _set_mobile_game_controls_visible(true)
     player.set_character(selected_character)
     player.equip_weapon(selected_weapon)
     player.set_physics_process(false)
@@ -1327,21 +1337,36 @@ func _on_player_hit():
 func _input(event):
     if event is InputEventScreenTouch:
         if event.pressed:
-            if active_touch_controls.size() >= 3:
-                return
             var target := _find_touch_button(ui_layer, event.position)
             if target != null:
-                active_touch_controls[event.index] = target
-                target.emit_signal("button_down")
+                if active_touch_controls.size() < 10:
+                    active_touch_controls[event.index] = target
+                    target.emit_signal("button_down")
+                # Impede que o mesmo toque chegue à câmera e provoque outra ação.
+                get_viewport().set_input_as_handled()
+            elif (is_instance_valid(menu_overlay) and menu_overlay.visible) or (is_instance_valid(game_over_overlay) and game_over_overlay.visible):
+                # Toques no fundo dos menus não controlam a câmera nem disparam.
+                get_viewport().set_input_as_handled()
         else:
             if active_touch_controls.has(event.index):
                 var target: Button = active_touch_controls[event.index]
                 active_touch_controls.erase(event.index)
                 if is_instance_valid(target) and not target.disabled and target.visible:
                     target.emit_signal("button_up")
-                    target.emit_signal("pressed")
+                    if target.get_global_rect().has_point(event.position):
+                        target.emit_signal("pressed")
+                get_viewport().set_input_as_handled()
+            elif (is_instance_valid(menu_overlay) and menu_overlay.visible) or (is_instance_valid(game_over_overlay) and game_over_overlay.visible):
+                get_viewport().set_input_as_handled()
     if event is InputEventKey and event.pressed and event.keycode == KEY_R and game_over:
         get_tree().reload_current_scene()
+
+func _set_mobile_game_controls_visible(visible: bool):
+    for control in mobile_control_nodes:
+        if is_instance_valid(control):
+            control.visible = visible and input_mode == "CELULAR"
+    if is_instance_valid(joystick_hint_label):
+        joystick_hint_label.visible = visible and input_mode == "CELULAR"
 
 func _find_touch_button(node: Node, point: Vector2) -> Button:
     for child_index in range(node.get_child_count() - 1, -1, -1):
