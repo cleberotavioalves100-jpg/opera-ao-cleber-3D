@@ -29,6 +29,8 @@ var world_environment_node: WorldEnvironment
 var sun_light: DirectionalLight3D
 var graphics_quality := 1
 var shadows_enabled := true
+var show_fps := false
+var fps_label: Label
 var settings_from_menu := false
 var selected_landing := Vector3.ZERO
 var active_bus: Node3D
@@ -67,6 +69,10 @@ func _ready():
     _spawn_loot(Vector3(-13, 0, -15), "ammo", 2)
 
 func _process(delta):
+    if is_instance_valid(fps_label):
+        fps_label.visible = show_fps
+        if show_fps:
+            fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
     input_mode_timer += delta
     if input_mode_timer >= 0.35:
         input_mode_timer = 0.0
@@ -359,6 +365,13 @@ func _make_ui():
     message_label.position = Vector2(300, 12)
     message_label.add_theme_font_size_override("font_size", 24)
     layer.add_child(message_label)
+    fps_label = Label.new()
+    fps_label.text = "FPS: --"
+    fps_label.position = Vector2(18, 44)
+    fps_label.add_theme_font_size_override("font_size", 16)
+    fps_label.add_theme_color_override("font_color", Color("#b8f3ff"))
+    fps_label.visible = false
+    layer.add_child(fps_label)
 
     joystick_hint_label = Label.new()
     joystick_hint_label.text = "MOVER: WASD / JOYSTICK"
@@ -797,6 +810,12 @@ func _open_settings():
     controls_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     controls_info.custom_minimum_size = Vector2(310, 92)
     column.add_child(controls_info)
+    var fps_toggle := CheckButton.new()
+    fps_toggle.text = "Mostrar FPS"
+    fps_toggle.button_pressed = show_fps
+    fps_toggle.toggled.connect(func(enabled: bool): show_fps = enabled)
+    column.add_child(fps_toggle)
+
     var graphics_label := Label.new()
     graphics_label.text = "QUALIDADE DOS GRÁFICOS"
     column.add_child(graphics_label)
