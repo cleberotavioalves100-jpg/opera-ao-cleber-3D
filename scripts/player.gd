@@ -432,7 +432,7 @@ func _physics_process(delta):
             landed_parachute.queue_free()
     _update_camera()
 
-    if main.get("fire_pressed") or controller_shoot or (not OS.has_feature("android") and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+    if (main.get("fire_pressed") or controller_shoot or (not OS.has_feature("android") and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))) and not main.get("build_tool_active"):
         _shoot()
 
 func _shoot():
