@@ -793,7 +793,7 @@ func _open_settings():
     mode_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(mode_info)
     var controls_info := Label.new()
-    controls_info.text = "PC: WASD, mouse, espaço, Shift, 1-3, R, Z, C, B.\nCONTROLE: analógico esquerdo move; direito mira; A pula; RT/RB atira; X recarrega; Y troca arma; LB constrói; direcional seleciona peça.\nCELULAR: botões na tela."
+    controls_info.text = "PC: WASD, mouse, espaço, Shift, 1-3, R, Z, X, G, C (câmera), B.\nC alterna entre primeira e terceira pessoa.\nCONTROLE: analógico esquerdo move; direito mira; A pula; RT/RB atira; X recarrega; Y troca arma; LB constrói; direcional seleciona peça.\nCELULAR: botões na tela."
     controls_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     controls_info.custom_minimum_size = Vector2(310, 92)
     column.add_child(controls_info)
