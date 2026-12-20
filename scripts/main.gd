@@ -625,7 +625,7 @@ func _create_flying_bus():
     var bus := Node3D.new()
     bus.name = "FlyingBattleBus"
     # O ônibus cruza perto do jogador, elevado acima do mapa, no céu.
-    var bus_height := player.global_position.y + 12.0
+    var bus_height: float = player.global_position.y + 12.0
     bus.position = Vector3(player.global_position.x - 20.0, bus_height, player.global_position.z)
     add_child(bus)
     var body_mat := StandardMaterial3D.new()
@@ -772,7 +772,7 @@ func _spawn_loot(where: Vector3, forced_kind: String = "", forced_weapon_id: int
     var loot := Area3D.new()
     loot.position = where + Vector3(0, 0.65, 0)
     var roll := randi_range(0, 2)
-    var kind := forced_kind if forced_kind != "" else ["shield", "ammo", "weapon"][roll]
+    var kind: String = forced_kind if forced_kind != "" else ["shield", "ammo", "weapon"][roll]
     var weapon_id := forced_weapon_id if forced_weapon_id >= 0 else randi_range(0, 2)
     var material := StandardMaterial3D.new()
     var pickup_mesh := MeshInstance3D.new()
