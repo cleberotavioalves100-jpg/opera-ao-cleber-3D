@@ -366,7 +366,7 @@ func _create_end_screens():
     var play = Button.new()
     play.text = "JOGAR"
     play.custom_minimum_size = Vector2(230, 58)
-    play.pressed.connect(func(): get_tree().reload_current_scene())
+    play.pressed.connect(_start_game)
     menu_column.add_child(play)
 
 func _show_menu():
@@ -422,7 +422,7 @@ func _spawn_enemy():
     enemy.position = Vector3(cos(angle) * randf_range(9, 15), 0, sin(angle) * randf_range(9, 15))
     enemy.target = player
     enemy.destroyed.connect(_on_enemy_destroyed)
-    enemy.reached_player.connect(_on_player_hit)
+    enemy.reached_player.connect(func(): player.take_hit())
     enemies.append(enemy)
 
 func _on_player_shot(origin: Vector3, direction: Vector3, damage: int, shot_distance: float):
