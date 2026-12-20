@@ -230,6 +230,7 @@ func _make_grass():
     # Flores decorativas em quantidade moderada.
     for i in range(55):
         var flower := Node3D.new()
+        flower.add_to_group("performance_decoration")
         flower.position = Vector3(randf_range(-116, 116), 0.0, randf_range(-116, 116))
 
         var stem := MeshInstance3D.new()
