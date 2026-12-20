@@ -29,6 +29,9 @@ var sun_light: DirectionalLight3D
 var graphics_quality := 1
 var shadows_enabled := true
 var settings_from_menu := false
+var selected_landing := Vector3.ZERO
+var active_bus: Node3D
+var map_scale := 1.0
 
 func _ready():
     _make_world()
@@ -98,11 +101,12 @@ func _make_world():
     _add_cloud(Vector3(35, 18, -25), 0.9)
     _add_cloud(Vector3(-42, 21, 8), 1.1)
     _add_cloud(Vector3(38, 22, 28), 1.0)
+    _make_grass()
 
     var floor_body = StaticBody3D.new()
     var floor_mesh = MeshInstance3D.new()
     var plane = PlaneMesh.new()
-    plane.size = Vector2(200, 200)
+    plane.size = Vector2(260, 260)
     floor_mesh.mesh = plane
     var mat = StandardMaterial3D.new()
     mat.albedo_color = Color(0.19, 0.34, 0.27)
@@ -110,14 +114,14 @@ func _make_world():
     floor_body.add_child(floor_mesh)
     var collision = CollisionShape3D.new()
     var shape = BoxShape3D.new()
-    shape.size = Vector3(200, 0.2, 200)
+    shape.size = Vector3(260, 0.2, 260)
     collision.shape = shape
     collision.position.y = -0.1
     floor_body.add_child(collision)
     floor_body.position.y = -0.15
     add_child(floor_body)
 
-    for i in range(28):
+    for i in range(52):
         var block = MeshInstance3D.new()
         var box = BoxMesh.new()
         box.size = Vector3(randf_range(1.2, 3.0), randf_range(1.0, 3.5), randf_range(1.2, 3.0))
@@ -125,7 +129,7 @@ func _make_world():
         var bm = StandardMaterial3D.new()
         bm.albedo_color = [Color("#66788a"), Color("#9a795d"), Color("#526b65")][i % 3]
         block.material_override = bm
-        block.position = Vector3(randf_range(-82, 82), box.size.y / 2.0, randf_range(-17, 17))
+        block.position = Vector3(randf_range(-112, 112), box.size.y / 2.0, randf_range(-112, 112))
         add_child(block)
 
         # Colisão para o jogador poder subir e ficar em cima do bloco.
@@ -138,6 +142,23 @@ func _make_world():
         block_body.position = block.position
         add_child(block_body)
 
+
+func _make_grass():
+    var grass_mat := StandardMaterial3D.new()
+    grass_mat.albedo_color = Color("#4d9b45")
+    for i in range(180):
+        var tuft := Node3D.new()
+        tuft.position = Vector3(randf_range(-118, 118), 0.0, randf_range(-118, 118))
+        add_child(tuft)
+        for j in range(3):
+            var blade := MeshInstance3D.new()
+            var mesh := BoxMesh.new()
+            mesh.size = Vector3(0.07, randf_range(0.18, 0.42), 0.07)
+            blade.mesh = mesh
+            blade.position = Vector3(randf_range(-0.12, 0.12), mesh.size.y * 0.5, randf_range(-0.12, 0.12))
+            blade.rotation.z = randf_range(-0.25, 0.25)
+            blade.material_override = grass_mat
+            tuft.add_child(blade)
 
 func _add_cloud(cloud_position: Vector3, cloud_scale: float):
     var cloud = Node3D.new()
@@ -255,7 +276,7 @@ func _make_ui():
     fire.text = "ATIRAR"
     fire.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
     fire.position = Vector2(-112, -88)
-    fire.custom_minimum_size = Vector2(88, 58)
+    fire.custom_minimum_size = Vector2(76, 48)
     fire.mouse_filter = Control.MOUSE_FILTER_STOP
     fire.button_down.connect(func(): fire_pressed = true)
     fire.button_up.connect(func(): fire_pressed = false)
@@ -265,8 +286,8 @@ func _make_ui():
     camera_button.text = "CÂMERA"
     camera_button.tooltip_text = "Alternar primeira e terceira pessoa"
     camera_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-    camera_button.position = Vector2(-112, -158)
-    camera_button.custom_minimum_size = Vector2(88, 48)
+    camera_button.position = Vector2(-96, -142)
+    camera_button.custom_minimum_size = Vector2(76, 40)
     camera_button.pressed.connect(func():
         if is_instance_valid(player):
             player.first_person = not player.first_person
@@ -278,8 +299,8 @@ func _make_ui():
     reload_button.text = "RECARREGAR"
     reload_button.tooltip_text = "Recarregar (R)"
     reload_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-    reload_button.position = Vector2(-132, -292)
-    reload_button.custom_minimum_size = Vector2(120, 48)
+    reload_button.position = Vector2(-112, -246)
+    reload_button.custom_minimum_size = Vector2(100, 40)
     reload_button.pressed.connect(func():
         if is_instance_valid(player):
             player.reload_weapon()
@@ -290,8 +311,8 @@ func _make_ui():
     zoom_button.text = "ZOOM"
     zoom_button.tooltip_text = "Alternar zoom (Z)"
     zoom_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-    zoom_button.position = Vector2(-132, -232)
-    zoom_button.custom_minimum_size = Vector2(120, 48)
+    zoom_button.position = Vector2(-112, -196)
+    zoom_button.custom_minimum_size = Vector2(100, 40)
     zoom_button.pressed.connect(func():
         if is_instance_valid(player):
             player.toggle_zoom()
@@ -302,8 +323,8 @@ func _make_ui():
     build_button.text = "CONSTRUIR"
     build_button.tooltip_text = "Construir parede (B)"
     build_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-    build_button.position = Vector2(-272, -292)
-    build_button.custom_minimum_size = Vector2(128, 48)
+    build_button.position = Vector2(-230, -246)
+    build_button.custom_minimum_size = Vector2(108, 40)
     build_button.pressed.connect(build_wall)
     layer.add_child(build_button)
 
@@ -355,7 +376,7 @@ func _make_ui():
     weapon_glock.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
     weapon_glock.expand_icon = true
     weapon_glock.position = Vector2(300, 465)
-    weapon_glock.custom_minimum_size = Vector2(82, 52)
+    weapon_glock.custom_minimum_size = Vector2(72, 44)
     weapon_glock.pressed.connect(func():
         if is_instance_valid(player):
             player.equip_weapon(0)
@@ -369,7 +390,7 @@ func _make_ui():
     weapon_ak.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
     weapon_ak.expand_icon = true
     weapon_ak.position = Vector2(388, 465)
-    weapon_ak.custom_minimum_size = Vector2(82, 52)
+    weapon_ak.custom_minimum_size = Vector2(72, 44)
     weapon_ak.pressed.connect(func():
         if is_instance_valid(player):
             player.equip_weapon(1)
@@ -383,7 +404,7 @@ func _make_ui():
     weapon_shotgun.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
     weapon_shotgun.expand_icon = true
     weapon_shotgun.position = Vector2(476, 465)
-    weapon_shotgun.custom_minimum_size = Vector2(82, 52)
+    weapon_shotgun.custom_minimum_size = Vector2(72, 44)
     weapon_shotgun.pressed.connect(func():
         if is_instance_valid(player):
             player.equip_weapon(2)
@@ -393,7 +414,7 @@ func _make_ui():
     var up = Button.new()
     up.text = "▲"
     up.position = Vector2(105, 390)
-    up.custom_minimum_size = Vector2(55, 48)
+    up.custom_minimum_size = Vector2(46, 40)
     layer.add_child(up)
     up.button_down.connect(func(): touch_move.y = -1)
     up.button_up.connect(func(): if touch_move.y < 0: touch_move.y = 0)
@@ -401,7 +422,7 @@ func _make_ui():
     var down = Button.new()
     down.text = "▼"
     down.position = Vector2(105, 470)
-    down.custom_minimum_size = Vector2(55, 48)
+    down.custom_minimum_size = Vector2(46, 40)
     layer.add_child(down)
     down.button_down.connect(func(): touch_move.y = 1)
     down.button_up.connect(func(): if touch_move.y > 0: touch_move.y = 0)
@@ -409,7 +430,7 @@ func _make_ui():
     var left = Button.new()
     left.text = "◀"
     left.position = Vector2(45, 430)
-    left.custom_minimum_size = Vector2(55, 48)
+    left.custom_minimum_size = Vector2(46, 40)
     layer.add_child(left)
     left.button_down.connect(func(): touch_move.x = -1)
     left.button_up.connect(func(): if touch_move.x < 0: touch_move.x = 0)
@@ -417,15 +438,15 @@ func _make_ui():
     var right = Button.new()
     right.text = "▶"
     right.position = Vector2(165, 430)
-    right.custom_minimum_size = Vector2(55, 48)
+    right.custom_minimum_size = Vector2(46, 40)
     layer.add_child(right)
     right.button_down.connect(func(): touch_move.x = 1)
     right.button_up.connect(func(): if touch_move.x > 0: touch_move.x = 0)
 
     var jump_button := Button.new()
     jump_button.text = "PULAR"
-    jump_button.position = Vector2(820, 205)
-    jump_button.custom_minimum_size = Vector2(105, 58)
+    jump_button.position = Vector2(850, 245)
+    jump_button.custom_minimum_size = Vector2(88, 48)
     jump_button.pressed.connect(func():
         if is_instance_valid(player):
             player.request_mobile_jump()
@@ -560,6 +581,7 @@ func _open_settings():
     map_size.add_item("Médio", 1)
     map_size.add_item("Grande", 2)
     map_size.select(1)
+    map_size.item_selected.connect(_set_map_size)
     column.add_child(map_size)
 
     var close_button := Button.new()
@@ -572,6 +594,12 @@ func _open_settings():
             _start_game_if_needed()
     )
     column.add_child(close_button)
+
+func _set_map_size(index: int):
+    map_scale = [0.65, 1.0, 1.45][clampi(index, 0, 2)]
+    var floor_node := get_node_or_null("StaticBody3D")
+    if is_instance_valid(floor_node):
+        floor_node.scale = Vector3.ONE * map_scale
 
 func _set_graphics_quality(index: int):
     graphics_quality = clampi(index, 0, 2)
@@ -690,6 +718,7 @@ func _create_flying_bus():
     # O ônibus cruza perto do jogador, elevado acima do mapa, no céu.
     var bus_height: float = player.global_position.y + 12.0
     bus.position = Vector3(player.global_position.x - 20.0, bus_height, player.global_position.z)
+    active_bus = bus
     add_child(bus)
     var body_mat := StandardMaterial3D.new()
     body_mat.albedo_color = Color("#3d83d5")
@@ -719,47 +748,86 @@ func _create_flying_bus():
     var bus_tween := create_tween()
     bus_tween.tween_property(bus, "position", Vector3(player.global_position.x + 20.0, bus_height, player.global_position.z), 12.0)
     bus_tween.finished.connect(func():
-        if is_instance_valid(bus):
+        if is_instance_valid(bus) and not is_instance_valid(player.get_node_or_null("ParachuteRig")):
             bus.queue_free()
     )
 
 func _show_landing_choices():
+    selected_landing = Vector3.ZERO
     var panel := PanelContainer.new()
     panel.name = "LandingChoices"
-    panel.position = Vector2(285, 45)
-    panel.custom_minimum_size = Vector2(390, 120)
+    panel.position = Vector2(250, 34)
+    panel.custom_minimum_size = Vector2(460, 150)
     ui_layer.add_child(panel)
     var column := VBoxContainer.new()
     panel.add_child(column)
     var title := Label.new()
-    title.text = "ÔNIBUS VOADOR — ESCOLHA ONDE CAIR"
+    title.text = "ÔNIBUS VOADOR — ESCOLHA SEU DESTINO"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(title)
     var choices := HBoxContainer.new()
     choices.alignment = BoxContainer.ALIGNMENT_CENTER
     column.add_child(choices)
-    for option in [
+    var options := [
         {"name": "CENTRO", "x": 0.0, "z": 0.0},
-        {"name": "NORTE", "x": 0.0, "z": -58.0},
-        {"name": "LESTE", "x": 58.0, "z": 0.0},
-        {"name": "SUL", "x": 0.0, "z": 58.0}
-    ]:
+        {"name": "NORTE", "x": 0.0, "z": -78.0},
+        {"name": "LESTE", "x": 78.0, "z": 0.0},
+        {"name": "SUL", "x": 0.0, "z": 78.0},
+        {"name": "OESTE", "x": -78.0, "z": 0.0}
+    ]
+    for option in options:
         var button := Button.new()
         button.text = option.name
-        button.custom_minimum_size = Vector2(82, 48)
-        button.pressed.connect(func(): _jump_from_bus(Vector3(option.x, 0, option.z), panel))
+        button.custom_minimum_size = Vector2(78, 42)
+        button.pressed.connect(func():
+            selected_landing = Vector3(option.x, 0, option.z)
+            title.text = "DESTINO: " + option.name + " — PRESSIONE PULAR!"
+        )
         choices.add_child(button)
+    var jump := Button.new()
+    jump.text = "PULAR DO ÔNIBUS"
+    jump.custom_minimum_size = Vector2(180, 42)
+    jump.pressed.connect(func(): _jump_from_bus(selected_landing, panel))
+    column.add_child(jump)
 
 func _jump_from_bus(destination: Vector3, panel: Control):
     if is_instance_valid(panel):
         panel.queue_free()
-    player.global_position = destination + Vector3(0, 28, 0)
-    player.velocity = Vector3(0, -2, 0)
+    if is_instance_valid(active_bus):
+        active_bus.queue_free()
+    player.global_position = destination + Vector3(0, 34, 0)
+    player.velocity = Vector3(0, -1, 0)
+    _create_parachute()
     player.set_physics_process(true)
     _spawn_enemy()
     _spawn_enemy()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+func _create_parachute():
+    var rig := Node3D.new()
+    rig.name = "ParachuteRig"
+    rig.position = Vector3(0, 3.1, 0)
+    player.add_child(rig)
+    var canopy := MeshInstance3D.new()
+    var dome := SphereMesh.new()
+    dome.radius = 2.0
+    dome.height = 1.25
+    canopy.mesh = dome
+    canopy.scale = Vector3(1.0, 0.48, 0.8)
+    var fabric := StandardMaterial3D.new()
+    fabric.albedo_color = Color("#f1a33c")
+    canopy.material_override = fabric
+    rig.add_child(canopy)
+    for x in [-1.25, 1.25]:
+        var line := MeshInstance3D.new()
+        var cord := CylinderMesh.new()
+        cord.top_radius = 0.018
+        cord.bottom_radius = 0.018
+        cord.height = 2.7
+        line.mesh = cord
+        line.position = Vector3(x * 0.55, -1.25, 0)
+        line.material_override = fabric
+        rig.add_child(line)
 
 func build_wall():
     if not is_instance_valid(player) or menu_overlay.visible or game_over:
