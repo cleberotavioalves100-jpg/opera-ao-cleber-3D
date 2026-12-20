@@ -340,7 +340,11 @@ func _physics_process(delta):
     velocity.z = move_dir.z * current_speed
 
     if not is_on_floor():
-        velocity.y -= gravity * delta
+        var parachute := get_node_or_null("ParachuteRig")
+        if is_instance_valid(parachute):
+            velocity.y = max(velocity.y - gravity * delta * 0.12, -3.2)
+        else:
+            velocity.y -= gravity * delta
     elif Input.is_key_pressed(KEY_SPACE) or controller_jump or mobile_jump_requested:
         velocity.y = jump_velocity
     mobile_jump_requested = false
@@ -356,6 +360,10 @@ func _physics_process(delta):
         invulnerability = 1.5
 
     move_and_slide()
+    if is_on_floor():
+        var landed_parachute := get_node_or_null("ParachuteRig")
+        if is_instance_valid(landed_parachute):
+            landed_parachute.queue_free()
     _update_camera()
 
     if main.get("fire_pressed") or controller_shoot or (not OS.has_feature("android") and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
