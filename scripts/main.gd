@@ -46,6 +46,7 @@ func _ready():
     # Os toques da tela serão tratados pelo sistema multitouch abaixo.
     ProjectSettings.set_setting("input_devices/pointing/emulate_mouse_from_touch", false)
     _make_world()
+    VisualUpgrade.apply(self)
     _make_ui()
     _update_input_mode()
     player = CharacterBody3D.new()
