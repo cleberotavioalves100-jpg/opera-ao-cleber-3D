@@ -63,6 +63,7 @@ static func _add_tree_belts(world: Node3D) -> void:
 		trees.set_instance_color(i, [Color("#ffffff"), Color("#d8f0d0"), Color("#bfe3bd")][i % 3])
 	var crowns := MultiMeshInstance3D.new()
 	crowns.name = "ScenicTreeCanopies"
+	crowns.add_to_group("performance_decoration")
 	crowns.multimesh = trees
 	crowns.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	world.add_child(crowns)
@@ -75,6 +76,7 @@ static func _add_tree_belts(world: Node3D) -> void:
 		trunk.mesh = cylinder
 		trunk.material_override = trunk_mat
 		trunk.position = Vector3(p.x, 1.25, p.z)
+		trunk.add_to_group("performance_decoration")
 		world.add_child(trunk)
 
 static func _add_rock_clusters(world: Node3D) -> void:
@@ -93,6 +95,7 @@ static func _add_rock_clusters(world: Node3D) -> void:
 		if abs(x) < 20.0 and abs(z) < 25.0:
 			x += 28.0
 		rock.position = Vector3(x, mesh.height * 0.32, z)
+		rock.add_to_group("performance_decoration")
 		rock.scale = Vector3(randf_range(0.8, 1.5), randf_range(0.65, 1.15), randf_range(0.8, 1.5))
 		world.add_child(rock)
 
