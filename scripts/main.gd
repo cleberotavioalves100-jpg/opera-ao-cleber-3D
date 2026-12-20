@@ -44,6 +44,7 @@ var input_mode_label: Label
 var joystick_hint_label: Label
 var mobile_control_nodes: Array[Control] = []
 var mobile_game_controls_enabled := true
+var build_tool_active := false
 
 func _ready():
     # Os toques da tela serão tratados pelo sistema multitouch abaixo.
@@ -552,6 +553,27 @@ func _make_ui():
     )
     layer.add_child(weapon_shotgun)
     mobile_control_nodes.append(weapon_shotgun)
+
+    var hammer_button := Button.new()
+    hammer_button.text = "4  🔨"
+    hammer_button.tooltip_text = "Marreta: selecionar construção"
+    hammer_button.position = Vector2(564, 465)
+    hammer_button.custom_minimum_size = Vector2(82, 44)
+    hammer_button.pressed.connect(func():
+        build_tool_active = not build_tool_active
+        message_label.text = "MARRETA: CONSTRUÇÃO" if build_tool_active else "MODO: ARMAS"
+    )
+    layer.add_child(hammer_button)
+    mobile_control_nodes.append(hammer_button)
+
+    var hand_button := Button.new()
+    hand_button.text = "5  ✋"
+    hand_button.tooltip_text = "Mão: abrir/fechar porta"
+    hand_button.position = Vector2(652, 465)
+    hand_button.custom_minimum_size = Vector2(82, 44)
+    hand_button.pressed.connect(interact_with_door)
+    layer.add_child(hand_button)
+    mobile_control_nodes.append(hand_button)
 
     var joystick := JoystickScript.new()
     joystick.anchor_top = 1.0
@@ -1124,6 +1146,33 @@ func select_build_piece(index: int):
 
 func cycle_build_piece(direction: int = 1):
     select_build_piece(posmod(selected_build_piece + direction, 3))
+    if is_instance_valid(message_label):
+        message_label.text = "CONSTRUÇÃO: " + ["PAREDE", "PISO", "ESCADA"][selected_build_piece]
+
+func interact_with_door():
+    if not is_instance_valid(player) or menu_overlay.visible or game_over:
+        return
+    var camera := player.camera
+    var origin := camera.global_position
+    var target := origin + (-camera.global_transform.basis.z * 3.5)
+    var query := PhysicsRayQueryParameters3D.create(origin, target)
+    query.exclude = [player.get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        message_label.text = "NENHUMA PORTA POR PERTO"
+        return
+    var collider = hit.get("collider")
+    var door := collider as Node
+    while door != null and not door.is_in_group("interactive_doors"):
+        door = door.get_parent()
+    if door == null:
+        message_label.text = "OLHE PARA UMA PORTA"
+        return
+    var opening := not bool(door.get_meta("is_open", false))
+    door.set_meta("is_open", opening)
+    var target_angle := deg_to_rad(90.0) if opening else 0.0
+    door.rotation.y = target_angle
+    message_label.text = "PORTA ABERTA" if opening else "PORTA FECHADA"
 
 func build_wall():
     select_build_piece(0)
@@ -1359,6 +1408,11 @@ func _input(event):
                 get_viewport().set_input_as_handled()
             elif (is_instance_valid(menu_overlay) and menu_overlay.visible) or (is_instance_valid(game_over_overlay) and game_over_overlay.visible):
                 get_viewport().set_input_as_handled()
+    if event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_4:
+            build_tool_active = not build_tool_active
+        elif event.keycode == KEY_5:
+            interact_with_door()
     if event is InputEventKey and event.pressed and event.keycode == KEY_R and game_over:
         get_tree().reload_current_scene()
 
@@ -1399,15 +1453,35 @@ func _add_building(where: Vector3, wall_color: Color):
     wall_material.albedo_color = wall_color
     var roof_material := StandardMaterial3D.new()
     roof_material.albedo_color = Color("#704b3b")
-    _building_box(building, Vector3(0, 1.5, 0), Vector3(5, 3, 4), wall_material)
+    # Paredes com vão frontal para a porta.
+    _building_box(building, Vector3(-2.35, 1.5, 0), Vector3(0.3, 3, 4), wall_material)
+    _building_box(building, Vector3(2.35, 1.5, 0), Vector3(0.3, 3, 4), wall_material)
+    _building_box(building, Vector3(0, 1.5, -1.85), Vector3(5, 3, 0.3), wall_material)
+    _building_box(building, Vector3(-1.85, 1.5, 1.85), Vector3(1.3, 3, 0.3), wall_material)
+    _building_box(building, Vector3(1.85, 1.5, 1.85), Vector3(1.3, 3, 0.3), wall_material)
+    _building_box(building, Vector3(0, 2.65, 1.85), Vector3(2.4, 0.7, 0.3), wall_material)
     _building_box(building, Vector3(0, 3.35, 0), Vector3(5.8, 0.7, 4.8), roof_material)
+    var door_pivot := Node3D.new()
+    door_pivot.name = "InteractiveDoor"
+    door_pivot.position = Vector3(-0.5, 0, 2.0)
+    door_pivot.add_to_group("interactive_doors")
+    door_pivot.set_meta("is_open", false)
+    building.add_child(door_pivot)
+    var door_body := StaticBody3D.new()
+    door_pivot.add_child(door_body)
     var door := MeshInstance3D.new()
     var door_mesh := BoxMesh.new()
     door_mesh.size = Vector3(1.0, 2.0, 0.12)
     door.mesh = door_mesh
-    door.position = Vector3(0, 1.0, 2.06)
+    door.position = Vector3(0.5, 1.0, 0)
     door.material_override = roof_material
-    building.add_child(door)
+    door_body.add_child(door)
+    var door_collision := CollisionShape3D.new()
+    var door_shape := BoxShape3D.new()
+    door_shape.size = Vector3(1.0, 2.0, 0.16)
+    door_collision.shape = door_shape
+    door_collision.position = Vector3(0.5, 1.0, 0)
+    door_body.add_child(door_collision)
 
 func _building_box(parent: StaticBody3D, local_pos: Vector3, box_size: Vector3, material: StandardMaterial3D):
     var mesh := MeshInstance3D.new()
