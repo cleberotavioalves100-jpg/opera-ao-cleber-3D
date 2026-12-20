@@ -50,7 +50,7 @@ func _process(delta):
     health_bar.value = player.health
     shield_bar.value = player.shield
     stamina_bar.value = player.stamina
-    life_label.text = "VIDAS: %d" % lives
+    life_label.text = "VIDA: %d" % player.health
     if is_instance_valid(player) and ammo_label:
         ammo_label.text = "%s  |  %d / %d" % [player.weapon_names[player.weapon_index], player.ammo, player.reserve_ammo]
 
@@ -172,7 +172,7 @@ func _make_ui():
     score_label.add_theme_font_size_override("font_size", 22)
     vbox.add_child(score_label)
     life_label = Label.new()
-    life_label.text = "VIDAS: 5"
+    life_label.text = "VIDA: 100"
     life_label.add_theme_font_size_override("font_size", 20)
     vbox.add_child(life_label)
     ammo_label = Label.new()
