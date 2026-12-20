@@ -9,6 +9,7 @@ var shoot_cooldown := 0.0
 var invulnerability := 0.0
 var camera: Camera3D
 var body_mesh: MeshInstance3D
+var head_mesh: MeshInstance3D
 var camera_yaw := 0.0
 var camera_pitch := 0.0
 var mouse_sensitivity := 0.003
@@ -32,6 +33,7 @@ func _build_player():
     add_child(body_mesh)
 
     var head = MeshInstance3D.new()
+    head_mesh = head
     var sphere = SphereMesh.new()
     sphere.radius = 0.3
     sphere.height = 0.6
@@ -68,6 +70,8 @@ func _build_camera():
     camera.position = Vector3(0, 1.62, 0)
     if body_mesh:
         body_mesh.visible = false
+    if head_mesh:
+        head_mesh.visible = false
     _update_camera()
 
 func _update_camera():
