@@ -16,6 +16,7 @@ var health_bar: ProgressBar
 var shield_bar: ProgressBar
 var stamina_bar: ProgressBar
 var selected_character := 2
+var selected_weapon := 0
 var audio_player: AudioStreamPlayer
 var message_label: Label
 var touch_move := Vector2.ZERO
@@ -35,6 +36,10 @@ func _ready():
     player.shot.connect(_on_player_shot)
     player.set_physics_process(false)
     _make_character_menu()
+    _make_buildings()
+    _spawn_loot(Vector3(-8, 0, -7))
+    _spawn_loot(Vector3(8, 0, -9))
+    _spawn_loot(Vector3(0, 0, -15))
 
 func _process(delta):
     if game_over or (is_instance_valid(menu_overlay) and menu_overlay.visible):
@@ -186,6 +191,7 @@ func _make_ui():
     vbox.add_child(health_bar)
     var hp_text = Label.new()
     hp_text.text = "VIDA"
+    hp_text.add_theme_color_override("font_color", Color("#42df75"))
     vbox.add_child(hp_text)
     shield_bar = ProgressBar.new()
     shield_bar.max_value = 100
@@ -194,8 +200,12 @@ func _make_ui():
     vbox.add_child(shield_bar)
     var shield_text = Label.new()
     shield_text.text = "ESCUDO AZUL"
+    shield_text.add_theme_color_override("font_color", Color("#39bfff"))
     vbox.add_child(shield_text)
     stamina_bar = ProgressBar.new()
+    var stamina_text = Label.new()
+    stamina_text.text = "ENERGIA"
+    vbox.add_child(stamina_text)
     stamina_bar.max_value = 100
     stamina_bar.value = 100
     stamina_bar.custom_minimum_size = Vector2(190, 12)
@@ -395,12 +405,31 @@ func _make_character_menu():
     human.text = "3 - HUMANO NORMAL"
     human.pressed.connect(func(): _select_character(2, human))
     column.add_child(human)
+    var weapon_title = Label.new()
+    weapon_title.text = "ESCOLHA SUA ARMA INICIAL"
+    weapon_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(weapon_title)
+    var glock = Button.new()
+    glock.text = "GLOCK"
+    glock.pressed.connect(func(): _select_weapon(0, glock))
+    column.add_child(glock)
+    var ak = Button.new()
+    ak.text = "AK-47"
+    ak.pressed.connect(func(): _select_weapon(1, ak))
+    column.add_child(ak)
+    var shotgun = Button.new()
+    shotgun.text = "DOZE"
+    shotgun.pressed.connect(func(): _select_weapon(2, shotgun))
+    column.add_child(shotgun)
     var start = Button.new()
     start.text = "COMEÇAR PARTIDA"
     start.custom_minimum_size = Vector2(240, 55)
     start.pressed.connect(_start_game)
     column.add_child(start)
     _select_character(2, human)
+
+func _select_weapon(weapon_id: int, _button: Button):
+    selected_weapon = weapon_id
 
 func _select_character(character_id: int, _button: Button):
     selected_character = character_id
@@ -410,6 +439,7 @@ func _select_character(character_id: int, _button: Button):
 func _start_game():
     menu_overlay.visible = false
     player.set_character(selected_character)
+    player.equip_weapon(selected_weapon)
     player.set_physics_process(true)
     _spawn_enemy()
     _spawn_enemy()
@@ -526,3 +556,41 @@ func _on_player_hit():
 func _input(event):
     if event is InputEventKey and event.pressed and event.keycode == KEY_R and game_over:
         get_tree().reload_current_scene()
+
+func _make_buildings():
+    _add_building(Vector3(-13, 0, -10), Color("#d9a45e"))
+    _add_building(Vector3(13, 0, -13), Color("#82b6d9"))
+    _add_building(Vector3(0, 0, 18), Color("#d98282"))
+
+func _add_building(where: Vector3, wall_color: Color):
+    var building := StaticBody3D.new()
+    building.position = where
+    add_child(building)
+    var wall_material := StandardMaterial3D.new()
+    wall_material.albedo_color = wall_color
+    var roof_material := StandardMaterial3D.new()
+    roof_material.albedo_color = Color("#704b3b")
+    _building_box(building, Vector3(0, 1.5, 0), Vector3(5, 3, 4), wall_material)
+    _building_box(building, Vector3(0, 3.35, 0), Vector3(5.8, 0.7, 4.8), roof_material)
+    var door := MeshInstance3D.new()
+    var door_mesh := BoxMesh.new()
+    door_mesh.size = Vector3(1.0, 2.0, 0.12)
+    door.mesh = door_mesh
+    door.position = Vector3(0, 1.0, 2.06)
+    door.material_override = roof_material
+    building.add_child(door)
+
+func _building_box(parent: StaticBody3D, local_pos: Vector3, box_size: Vector3, material: StandardMaterial3D):
+    var mesh := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = box_size
+    mesh.mesh = box
+    mesh.position = local_pos
+    mesh.material_override = material
+    parent.add_child(mesh)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = box_size
+    collision.shape = shape
+    collision.position = local_pos
+    parent.add_child(collision)
