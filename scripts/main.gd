@@ -47,7 +47,15 @@ func _make_world():
     var env = WorldEnvironment.new()
     var environment = Environment.new()
     environment.background_mode = Environment.BG_SKY
-    environment.sky = Sky.new()
+    var sky = Sky.new()
+    var sky_material = ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color("#2878c8")
+    sky_material.sky_horizon_color = Color("#b9d9f2")
+    sky_material.ground_bottom_color = Color("#526b78")
+    sky_material.ground_horizon_color = Color("#b9d9f2")
+    sky_material.sun_angle_max = 18.0
+    sky.sky_material = sky_material
+    environment.sky = sky
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.65, 0.75, 0.9)
     environment.ambient_light_energy = 0.8
@@ -58,6 +66,12 @@ func _make_world():
     sun.rotation_degrees = Vector3(-55, -30, 0)
     sun.light_energy = 1.2
     add_child(sun)
+
+    _add_cloud(Vector3(-28, 19, -34), 1.0)
+    _add_cloud(Vector3(8, 23, -42), 1.25)
+    _add_cloud(Vector3(35, 18, -25), 0.9)
+    _add_cloud(Vector3(-42, 21, 8), 1.1)
+    _add_cloud(Vector3(38, 22, 28), 1.0)
 
     var floor_body = StaticBody3D.new()
     var floor_mesh = MeshInstance3D.new()
@@ -87,6 +101,40 @@ func _make_world():
         block.material_override = bm
         block.position = Vector3(randf_range(-17, 17), box.size.y / 2.0, randf_range(-17, 17))
         add_child(block)
+
+
+func _add_cloud(cloud_position: Vector3, cloud_scale: float):
+    var cloud = Node3D.new()
+    cloud.position = cloud_position
+    cloud.scale = Vector3.ONE * cloud_scale
+    add_child(cloud)
+
+    var cloud_material = StandardMaterial3D.new()
+    cloud_material.albedo_color = Color("#f4f8ff")
+    cloud_material.roughness = 1.0
+
+    var offsets = [
+        Vector3(-1.2, 0.0, 0.0),
+        Vector3(-0.4, 0.35, 0.0),
+        Vector3(0.5, 0.25, 0.0),
+        Vector3(1.2, 0.0, 0.0)
+    ]
+    var sizes = [
+        Vector3(1.5, 0.75, 0.85),
+        Vector3(1.25, 0.95, 0.9),
+        Vector3(1.4, 0.85, 0.9),
+        Vector3(1.2, 0.65, 0.8)
+    ]
+    for i in range(offsets.size()):
+        var puff = MeshInstance3D.new()
+        var sphere = SphereMesh.new()
+        sphere.radius = 1.0
+        sphere.height = 2.0
+        puff.mesh = sphere
+        puff.scale = sizes[i]
+        puff.position = offsets[i]
+        puff.material_override = cloud_material
+        cloud.add_child(puff)
 
 func _make_ui():
     var layer = CanvasLayer.new()
