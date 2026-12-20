@@ -31,7 +31,7 @@ static func _add_surface_detail(world: Node3D) -> void:
 		if mat is StandardMaterial3D:
 			var upgraded := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 			upgraded.roughness = maxf(upgraded.roughness, 0.72)
-			if mesh_node.name.to_lower().contains("floor") or mesh_node.name.to_lower().contains("ground"):
+			if mesh_node.mesh is PlaneMesh or mesh_node.name.to_lower().contains("floor") or mesh_node.name.to_lower().contains("ground"):
 				upgraded.albedo_texture = ground_noise
 			mesh_node.material_override = upgraded
 
