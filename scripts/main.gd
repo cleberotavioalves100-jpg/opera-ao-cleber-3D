@@ -52,7 +52,7 @@ func _process(delta):
     stamina_bar.value = player.stamina
     life_label.text = "VIDA: %d" % player.health
     if is_instance_valid(player) and ammo_label:
-        ammo_label.text = "%s  |  %d / %d" % [player.weapon_names[player.weapon_index], player.ammo, player.reserve_ammo]
+        ammo_label.text = "%s  %s  |  %d / %d" % [player.weapon_icons[player.weapon_index], player.weapon_names[player.weapon_index], player.ammo, player.reserve_ammo]
 
 func _make_world():
     var env = WorldEnvironment.new()
