@@ -92,7 +92,7 @@ func _make_world():
     var floor_body = StaticBody3D.new()
     var floor_mesh = MeshInstance3D.new()
     var plane = PlaneMesh.new()
-    plane.size = Vector2(100, 100)
+    plane.size = Vector2(200, 200)
     floor_mesh.mesh = plane
     var mat = StandardMaterial3D.new()
     mat.albedo_color = Color(0.19, 0.34, 0.27)
@@ -100,14 +100,14 @@ func _make_world():
     floor_body.add_child(floor_mesh)
     var collision = CollisionShape3D.new()
     var shape = BoxShape3D.new()
-    shape.size = Vector3(100, 0.2, 100)
+    shape.size = Vector3(200, 0.2, 200)
     collision.shape = shape
     collision.position.y = -0.1
     floor_body.add_child(collision)
     floor_body.position.y = -0.15
     add_child(floor_body)
 
-    for i in range(12):
+    for i in range(28):
         var block = MeshInstance3D.new()
         var box = BoxMesh.new()
         box.size = Vector3(randf_range(1.2, 3.0), randf_range(1.0, 3.5), randf_range(1.2, 3.0))
@@ -115,7 +115,7 @@ func _make_world():
         var bm = StandardMaterial3D.new()
         bm.albedo_color = [Color("#66788a"), Color("#9a795d"), Color("#526b65")][i % 3]
         block.material_override = bm
-        block.position = Vector3(randf_range(-17, 17), box.size.y / 2.0, randf_range(-17, 17))
+        block.position = Vector3(randf_range(-82, 82), box.size.y / 2.0, randf_range(-17, 17))
         add_child(block)
 
         # Colisão para o jogador poder subir e ficar em cima do bloco.
@@ -563,13 +563,13 @@ func build_wall():
     add_child(wall)
 
 func _spawn_enemy():
-    if enemies.size() >= 10:
+    if enemies.size() >= 14:
         return
     var enemy = CharacterBody3D.new()
     enemy.set_script(EnemyScript)
     add_child(enemy)
     var angle = randf() * TAU
-    enemy.position = Vector3(cos(angle) * randf_range(9, 15), 0, sin(angle) * randf_range(9, 15))
+    enemy.position = Vector3(cos(angle) * randf_range(24, 42), 0, sin(angle) * randf_range(9, 15))
     enemy.target = player
     enemy.destroyed.connect(_on_enemy_destroyed)
     enemy.reached_player.connect(func(): player.take_hit())
@@ -675,9 +675,13 @@ func _input(event):
         get_tree().reload_current_scene()
 
 func _make_buildings():
-    _add_building(Vector3(-13, 0, -10), Color("#d9a45e"))
-    _add_building(Vector3(13, 0, -13), Color("#82b6d9"))
-    _add_building(Vector3(0, 0, 18), Color("#d98282"))
+    _add_building(Vector3(-38, 0, -28), Color("#d9a45e"))
+    _add_building(Vector3(36, 0, -34), Color("#82b6d9"))
+    _add_building(Vector3(0, 0, 42), Color("#d98282"))
+    _add_building(Vector3(-62, 0, 35), Color("#d5c36c"))
+    _add_building(Vector3(61, 0, 52), Color("#8b79c9"))
+    _add_building(Vector3(52, 0, -68), Color("#68b7a5"))
+    _add_building(Vector3(-55, 0, -70), Color("#c77e9b"))
 
 func _add_building(where: Vector3, wall_color: Color):
     var building := StaticBody3D.new()
