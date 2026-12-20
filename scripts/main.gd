@@ -188,6 +188,9 @@ func _make_ui():
     health_bar.max_value = 100
     health_bar.value = 100
     health_bar.custom_minimum_size = Vector2(190, 16)
+    var health_fill := StyleBoxFlat.new()
+    health_fill.bg_color = Color("#28c85a")
+    health_bar.add_theme_stylebox_override("fill", health_fill)
     vbox.add_child(health_bar)
     var hp_text = Label.new()
     hp_text.text = "VIDA"
@@ -197,6 +200,9 @@ func _make_ui():
     shield_bar.max_value = 100
     shield_bar.value = 0
     shield_bar.custom_minimum_size = Vector2(190, 14)
+    var shield_fill := StyleBoxFlat.new()
+    shield_fill.bg_color = Color("#279ee8")
+    shield_bar.add_theme_stylebox_override("fill", shield_fill)
     vbox.add_child(shield_bar)
     var shield_text = Label.new()
     shield_text.text = "ESCUDO AZUL"
@@ -209,6 +215,9 @@ func _make_ui():
     stamina_bar.max_value = 100
     stamina_bar.value = 100
     stamina_bar.custom_minimum_size = Vector2(190, 12)
+    var stamina_fill := StyleBoxFlat.new()
+    stamina_fill.bg_color = Color("#e9c33d")
+    stamina_bar.add_theme_stylebox_override("fill", stamina_fill)
     vbox.add_child(stamina_bar)
 
     message_label = Label.new()
