@@ -545,7 +545,7 @@ func _make_ui():
 
     var weapon_glock := Button.new()
     weapon_glock.text = "1"
-    weapon_glock.tooltip_text = "Pistola"
+    weapon_glock.tooltip_text = "Pulso"
     weapon_glock.icon = _make_weapon_icon(0)
     weapon_glock.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
     weapon_glock.expand_icon = true
@@ -560,7 +560,7 @@ func _make_ui():
 
     var weapon_ak := Button.new()
     weapon_ak.text = "2"
-    weapon_ak.tooltip_text = "Rifle"
+    weapon_ak.tooltip_text = "Rajada"
     weapon_ak.icon = _make_weapon_icon(1)
     weapon_ak.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
     weapon_ak.expand_icon = true
@@ -575,7 +575,7 @@ func _make_ui():
 
     var weapon_shotgun := Button.new()
     weapon_shotgun.text = "3"
-    weapon_shotgun.tooltip_text = "Espingarda"
+    weapon_shotgun.tooltip_text = "Onda"
     weapon_shotgun.icon = _make_weapon_icon(2)
     weapon_shotgun.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
     weapon_shotgun.expand_icon = true
@@ -587,6 +587,30 @@ func _make_ui():
     )
     layer.add_child(weapon_shotgun)
     mobile_control_nodes.append(weapon_shotgun)
+
+    var weapon_prev := Button.new()
+    weapon_prev.text = "◀"
+    weapon_prev.tooltip_text = "Equipamento anterior"
+    weapon_prev.position = Vector2(210, 465)
+    weapon_prev.custom_minimum_size = Vector2(72, 44)
+    weapon_prev.pressed.connect(func():
+        if is_instance_valid(player):
+            player.equip_weapon((player.weapon_index - 1 + player.weapon_names.size()) % player.weapon_names.size())
+    )
+    layer.add_child(weapon_prev)
+    mobile_control_nodes.append(weapon_prev)
+
+    var weapon_next := Button.new()
+    weapon_next.text = "▶"
+    weapon_next.tooltip_text = "Próximo equipamento"
+    weapon_next.position = Vector2(564, 465)
+    weapon_next.custom_minimum_size = Vector2(72, 44)
+    weapon_next.pressed.connect(func():
+        if is_instance_valid(player):
+            player.equip_weapon((player.weapon_index + 1) % player.weapon_names.size())
+    )
+    layer.add_child(weapon_next)
+    mobile_control_nodes.append(weapon_next)
 
     var hammer_button := Button.new()
     hammer_button.text = "4  🔨"
