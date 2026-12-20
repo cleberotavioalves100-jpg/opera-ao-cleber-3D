@@ -820,9 +820,10 @@ func _open_settings():
     graphics_label.text = "QUALIDADE DOS GRÁFICOS"
     column.add_child(graphics_label)
     var graphics_option := OptionButton.new()
-    graphics_option.add_item("Baixa (mais leve)", 0)
-    graphics_option.add_item("Média", 1)
-    graphics_option.add_item("Alta", 2)
+    graphics_option.add_item("Desempenho (mais FPS)", 0)
+    graphics_option.add_item("Econômica", 1)
+    graphics_option.add_item("Equilibrada", 2)
+    graphics_option.add_item("Alta", 3)
     graphics_option.select(graphics_quality)
     graphics_option.item_selected.connect(_set_graphics_quality)
     column.add_child(graphics_option)
@@ -866,18 +867,28 @@ func _set_map_size(index: int):
         floor_node.scale = Vector3.ONE * map_scale
 
 func _set_graphics_quality(index: int):
-    graphics_quality = clampi(index, 0, 2)
+    graphics_quality = clampi(index, 0, 3)
     var viewport := get_viewport()
     if graphics_quality == 0:
         viewport.msaa_3d = Viewport.MSAA_DISABLED
         viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
     elif graphics_quality == 1:
+        viewport.msaa_3d = Viewport.MSAA_DISABLED
+        viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+    elif graphics_quality == 2:
         viewport.msaa_3d = Viewport.MSAA_2X
         viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
     else:
         viewport.msaa_3d = Viewport.MSAA_4X
         viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
-    _set_shadows(1 if shadows_enabled else 0)
+    var performance_mode := graphics_quality == 0
+    var grass := get_node_or_null("GrassMultiMesh")
+    if is_instance_valid(grass):
+        grass.visible = not performance_mode
+    for decoration in get_tree().get_nodes_in_group("performance_decoration"):
+        if is_instance_valid(decoration):
+            decoration.visible = not performance_mode
+    _set_shadows(0 if performance_mode else (1 if shadows_enabled else 0))
 
 func _set_shadows(index: int):
     shadows_enabled = index == 1
