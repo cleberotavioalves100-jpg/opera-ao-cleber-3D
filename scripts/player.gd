@@ -28,7 +28,7 @@ var zoom_enabled := false
 var normal_fov := 75.0
 var zoom_fov := 30.0
 var health := 100
-var shield := 0
+var shield := 100
 var stamina := 100.0
 var weapon_damage := [20, 12, 45]
 var weapon_reserve := [72, 144, 24]
@@ -394,7 +394,7 @@ func take_hit():
     if invulnerability > 0:
         return
     invulnerability = 0.8
-    var damage_taken := 20
+    var damage_taken := 8
     var absorbed = min(shield, damage_taken)
     shield -= absorbed
     health = max(0, health - (damage_taken - absorbed))
