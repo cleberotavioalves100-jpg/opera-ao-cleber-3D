@@ -167,7 +167,7 @@ func _make_world():
         var bm = StandardMaterial3D.new()
         bm.albedo_color = [Color("#66788a"), Color("#9a795d"), Color("#526b65")][i % 3]
         block.material_override = bm
-        block.position = Vector3(randf_range(-165, 165), box.size.y / 2.0, randf_range(-112, 112))
+        block.position = Vector3(randf_range(-165, 165), box.size.y / 2.0, randf_range(-165, 165))
         add_child(block)
 
         # Colisão para o jogador poder subir e ficar em cima do bloco.
@@ -244,7 +244,7 @@ func _make_grass():
         var blade_position := Vector3(
             randf_range(-170.0, 170.0),
             blade_height * 0.48,
-            randf_range(-118.0, 118.0)
+            randf_range(-170.0, 170.0)
         )
         grass_multimesh.set_instance_transform(i, Transform3D(basis, blade_position))
         grass_multimesh.set_instance_color(i, grass_colors[randi_range(0, grass_colors.size() - 1)])
@@ -259,7 +259,7 @@ func _make_grass():
     for i in range(55):
         var flower := Node3D.new()
         flower.add_to_group("performance_decoration")
-        flower.position = Vector3(randf_range(-165, 165), 0.0, randf_range(-116, 116))
+        flower.position = Vector3(randf_range(-165, 165), 0.0, randf_range(-165, 165))
 
         var stem := MeshInstance3D.new()
         var stem_mesh := CylinderMesh.new()
