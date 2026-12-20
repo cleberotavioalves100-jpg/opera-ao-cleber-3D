@@ -138,37 +138,13 @@ func _make_ui():
     fire.button_up.connect(func(): fire_pressed = false)
     layer.add_child(fire)
 
-    var up = Button.new()
-    up.text = "▲"
-    up.position = Vector2(105, 390)
-    up.custom_minimum_size = Vector2(55, 48)
-    layer.add_child(up)
-    up.button_down.connect(func(): touch_move.y = -1)
-    up.button_up.connect(func(): if touch_move.y < 0: touch_move.y = 0)
-
-    var down = Button.new()
-    down.text = "▼"
-    down.position = Vector2(105, 470)
-    down.custom_minimum_size = Vector2(55, 48)
-    layer.add_child(down)
-    down.button_down.connect(func(): touch_move.y = 1)
-    down.button_up.connect(func(): if touch_move.y > 0: touch_move.y = 0)
-
-    var left = Button.new()
-    left.text = "◀"
-    left.position = Vector2(45, 430)
-    left.custom_minimum_size = Vector2(55, 48)
-    layer.add_child(left)
-    left.button_down.connect(func(): touch_move.x = -1)
-    left.button_up.connect(func(): if touch_move.x < 0: touch_move.x = 0)
-
-    var right = Button.new()
-    right.text = "▶"
-    right.position = Vector2(165, 430)
-    right.custom_minimum_size = Vector2(55, 48)
-    layer.add_child(right)
-    right.button_down.connect(func(): touch_move.x = 1)
-    right.button_up.connect(func(): if touch_move.x > 0: touch_move.x = 0)
+    var joystick = JoystickScript.new()
+    joystick.anchor_top = 1.0
+    joystick.anchor_bottom = 1.0
+    joystick.position = Vector2(24, -196)
+    joystick.size = Vector2(180, 180)
+    joystick.value_changed.connect(func(value: Vector2): touch_move = value)
+    layer.add_child(joystick)
 
 func _spawn_loot_items() -> void:
     var drops := [
