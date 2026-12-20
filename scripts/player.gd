@@ -21,10 +21,10 @@ var first_person := true
 var mouse_sensitivity := 0.003
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var weapon_index := 0
-var weapon_names := ["GLOCK", "AK-47", "DOZE"]
-var weapon_cooldowns := [0.28, 0.12, 0.72]
-var weapon_magazines := [12, 24, 4]
-var weapon_distances := [35.0, 50.0, 30.0]
+var weapon_names := ["Pulso", "Rajada", "Onda", "Arco Prisma", "Disco Solar", "Lança-Bolhas", "Eco Sônico", "Raio Boreal", "Martelo de Luz", "Canhão de Tinta", "Bumerangue Estelar", "Orbe Gravitacional"]
+var weapon_cooldowns := [0.28, 0.18, 0.72, 0.48, 0.55, 0.38, 0.62, 0.44, 0.82, 0.58, 0.5, 0.9]
+var weapon_magazines := [12, 24, 4, 8, 6, 18, 5, 10, 3, 14, 6, 4]
+var weapon_distances := [35.0, 50.0, 30.0, 42.0, 48.0, 26.0, 55.0, 46.0, 18.0, 32.0, 38.0, 44.0]
 var ammo := 12
 var reserve_ammo := 72
 var reload_timer := 0.0
@@ -35,10 +35,10 @@ var zoom_fov := 30.0
 var health := 100
 var shield := 100
 var stamina := 100.0
-var weapon_damage := [20, 12, 45]
-var weapon_reserve := [72, 144, 24]
-var weapon_ammo := [12, 24, 4]
-var weapon_icons := ["GLOCK", "AK-47", "DOZE"]
+var weapon_damage := [20, 12, 45, 24, 18, 9, 30, 16, 50, 11, 22, 35]
+var weapon_reserve := [72, 144, 24, 48, 36, 108, 30, 60, 18, 84, 36, 24]
+var weapon_ammo := [12, 24, 4, 8, 6, 18, 5, 10, 3, 14, 6, 4]
+var weapon_icons := ["PULSO", "RAJADA", "ONDA", "ARCO", "DISCO", "BOLHAS", "ECO", "RAIO", "MARTELO", "TINTA", "BUMERANGUE", "ORBE"]
 var mobile_look_touch := -1
 var loot_cooldown := 0.0
 var controller_prev_reload := false
@@ -181,6 +181,55 @@ func _build_weapon_model(parent: Node3D, first_person_view: bool):
     elif weapon_index == 2:
         _add_weapon_box(parent, "ShotgunForeEnd", Vector3(0.20, 0.13, 0.24), Vector3(0, -0.035, -0.30), grip)
         _add_weapon_box(parent, "ShotgunStock", Vector3(0.16, 0.16, 0.25), Vector3(0, 0.015, 0.34), grip)
+    elif weapon_index == 3:
+        _add_weapon_box(parent, "PrismBowFrame", Vector3(0.08, 0.55, 0.10), Vector3(0, 0.04, -0.16), metal)
+        _add_weapon_box(parent, "PrismBowGrip", Vector3(0.16, 0.18, 0.16), Vector3(0, -0.08, -0.12), grip)
+    elif weapon_index == 4 or weapon_index == 10:
+        var disc_mesh := CylinderMesh.new()
+        disc_mesh.top_radius = 0.22
+        disc_mesh.bottom_radius = 0.22
+        disc_mesh.height = 0.10
+        var disc := MeshInstance3D.new()
+        disc.mesh = disc_mesh
+        disc.rotation.x = PI / 2.0
+        disc.position.z = -0.35
+        disc.material_override = metal
+        parent.add_child(disc)
+    elif weapon_index == 5:
+        _add_weapon_box(parent, "BubbleTank", Vector3(0.25, 0.25, 0.30), Vector3(0, 0.0, 0.08), grip)
+        _add_weapon_cylinder(parent, "BubbleNozzle", 0.10, 0.22, Vector3(0, 0.02, -0.43), metal)
+    elif weapon_index == 6 or weapon_index == 7:
+        var orb := MeshInstance3D.new()
+        var orb_mesh := SphereMesh.new()
+        orb_mesh.radius = 0.16
+        orb_mesh.height = 0.32
+        orb.mesh = orb_mesh
+        orb.position.z = -0.38
+        var orb_mat := StandardMaterial3D.new()
+        orb_mat.albedo_color = Color("#4fdfff") if weapon_index == 7 else Color("#b56cff")
+        orb_mat.emission_enabled = true
+        orb_mat.emission = orb_mat.albedo_color * 0.45
+        orb.material_override = orb_mat
+        parent.add_child(orb)
+    elif weapon_index == 8:
+        _add_weapon_box(parent, "LightHammerHead", Vector3(0.42, 0.22, 0.18), Vector3(0, 0.08, -0.18), metal)
+        _add_weapon_cylinder(parent, "LightHammerHandle", 0.035, 0.42, Vector3(0, -0.22, -0.18), grip)
+    elif weapon_index == 9:
+        _add_weapon_box(parent, "PaintTank", Vector3(0.22, 0.28, 0.25), Vector3(0, 0.0, 0.12), grip)
+        _add_weapon_cylinder(parent, "PaintNozzle", 0.08, 0.24, Vector3(0, 0.02, -0.40), metal)
+    elif weapon_index == 11:
+        var gravity_orb := MeshInstance3D.new()
+        var gravity_mesh := SphereMesh.new()
+        gravity_mesh.radius = 0.20
+        gravity_mesh.height = 0.40
+        gravity_orb.mesh = gravity_mesh
+        gravity_orb.position.z = -0.38
+        var gravity_mat := StandardMaterial3D.new()
+        gravity_mat.albedo_color = Color("#9865ed")
+        gravity_mat.emission_enabled = true
+        gravity_mat.emission = Color("#5424a8")
+        gravity_orb.material_override = gravity_mat
+        parent.add_child(gravity_orb)
     else:
         _add_weapon_box(parent, "PistolSlide", Vector3(0.17, 0.07, 0.32), Vector3(0, 0.12, -0.08), metal)
 
@@ -460,7 +509,7 @@ func reload_weapon():
     if is_reloading or ammo >= weapon_magazines[weapon_index] or weapon_reserve[weapon_index] <= 0:
         return
     is_reloading = true
-    reload_timer = [1.0, 1.45, 1.65][weapon_index]
+    reload_timer = [1.0, 1.45, 1.65, 1.25, 1.3, 1.1, 1.5, 1.2, 1.8, 1.15, 1.35, 1.7][weapon_index]
 
 func toggle_zoom():
     zoom_enabled = not zoom_enabled
