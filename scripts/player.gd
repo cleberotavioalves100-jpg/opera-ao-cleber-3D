@@ -358,7 +358,7 @@ func _physics_process(delta):
     move_and_slide()
     _update_camera()
 
-    if Input.is_action_pressed("ui_accept") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or main.get("fire_pressed") or controller_shoot:
+    if main.get("fire_pressed") or controller_shoot or (not OS.has_feature("android") and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
         _shoot()
 
 func _shoot():
