@@ -35,12 +35,18 @@ var map_scale := 1.0
 var selected_build_piece := 0
 var build_piece_selector: OptionButton
 var active_touch_controls: Dictionary = {}
+var input_mode := "PC"
+var input_mode_timer := 0.0
+var input_mode_label: Label
+var joystick_hint_label: Label
+var mobile_control_nodes: Array[Control] = []
 
 func _ready():
     # Os toques da tela serão tratados pelo sistema multitouch abaixo.
     ProjectSettings.set_setting("input_devices/pointing/emulate_mouse_from_touch", false)
     _make_world()
     _make_ui()
+    _update_input_mode()
     player = CharacterBody3D.new()
     player.set_script(PlayerScript)
     add_child(player)
@@ -59,6 +65,10 @@ func _ready():
     _spawn_loot(Vector3(-13, 0, -15), "ammo", 2)
 
 func _process(delta):
+    input_mode_timer += delta
+    if input_mode_timer >= 0.35:
+        input_mode_timer = 0.0
+        _update_input_mode()
     if game_over or (is_instance_valid(menu_overlay) and menu_overlay.visible):
         return
     spawn_timer += delta
@@ -348,11 +358,17 @@ func _make_ui():
     message_label.add_theme_font_size_override("font_size", 24)
     layer.add_child(message_label)
 
-    var joystick_hint = Label.new()
-    joystick_hint.text = "MOVER: WASD / JOYSTICK"
-    joystick_hint.position = Vector2(18, 480)
-    joystick_hint.add_theme_font_size_override("font_size", 16)
-    layer.add_child(joystick_hint)
+    joystick_hint_label = Label.new()
+    joystick_hint_label.text = "MOVER: WASD / JOYSTICK"
+    joystick_hint_label.position = Vector2(18, 480)
+    joystick_hint_label.add_theme_font_size_override("font_size", 16)
+    layer.add_child(joystick_hint_label)
+    input_mode_label = Label.new()
+    input_mode_label.text = "MODO: PC"
+    input_mode_label.position = Vector2(410, 16)
+    input_mode_label.add_theme_font_size_override("font_size", 18)
+    input_mode_label.add_theme_color_override("font_color", Color("#d9efff"))
+    layer.add_child(input_mode_label)
 
     var fire = Button.new()
     fire.text = "ATIRAR"
@@ -363,6 +379,7 @@ func _make_ui():
     fire.button_down.connect(func(): fire_pressed = true)
     fire.button_up.connect(func(): fire_pressed = false)
     layer.add_child(fire)
+    mobile_control_nodes.append(fire)
 
     var camera_button := Button.new()
     camera_button.text = "CÂMERA"
@@ -376,6 +393,7 @@ func _make_ui():
             player._update_camera()
     )
     layer.add_child(camera_button)
+    mobile_control_nodes.append(camera_button)
 
     var reload_button := Button.new()
     reload_button.text = "RECARREGAR"
@@ -388,6 +406,7 @@ func _make_ui():
             player.reload_weapon()
     )
     layer.add_child(reload_button)
+    mobile_control_nodes.append(reload_button)
 
     var zoom_button := Button.new()
     zoom_button.text = "ZOOM"
@@ -400,6 +419,7 @@ func _make_ui():
             player.toggle_zoom()
     )
     layer.add_child(zoom_button)
+    mobile_control_nodes.append(zoom_button)
 
     var build_button := Button.new()
     build_button.text = "CONSTRUIR"
@@ -409,6 +429,7 @@ func _make_ui():
     build_button.custom_minimum_size = Vector2(108, 40)
     build_button.pressed.connect(build_selected_piece)
     layer.add_child(build_button)
+    mobile_control_nodes.append(build_button)
     # Três seletores independentes para construir sem abrir uma lista.
     var build_options := [
         {"name": "PAREDE", "index": 0, "x": -340},
@@ -420,10 +441,12 @@ func _make_ui():
         piece_button.text = option["name"]
         piece_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
         piece_button.position = Vector2(option["x"], -296)
-        piece_button.custom_minimum_size = Vector2(104, 40)
-        piece_button.add_theme_font_size_override("font_size", 13)
+        piece_button.custom_minimum_size = Vector2(104, 72)
+        piece_button.text = ""
         piece_button.pressed.connect(select_build_piece.bind(option["index"]))
         layer.add_child(piece_button)
+        mobile_control_nodes.append(piece_button)
+        _make_build_preview(piece_button, option["index"])
 
     var settings_button := Button.new()
     settings_button.text = "⚙"
@@ -479,6 +502,7 @@ func _make_ui():
             player.equip_weapon(0)
     )
     layer.add_child(weapon_glock)
+    mobile_control_nodes.append(weapon_glock)
 
     var weapon_ak := Button.new()
     weapon_ak.text = "2"
@@ -493,6 +517,7 @@ func _make_ui():
             player.equip_weapon(1)
     )
     layer.add_child(weapon_ak)
+    mobile_control_nodes.append(weapon_ak)
 
     var weapon_shotgun := Button.new()
     weapon_shotgun.text = "3"
@@ -507,12 +532,14 @@ func _make_ui():
             player.equip_weapon(2)
     )
     layer.add_child(weapon_shotgun)
+    mobile_control_nodes.append(weapon_shotgun)
 
     var up = Button.new()
     up.text = "▲"
     up.position = Vector2(105, 390)
     up.custom_minimum_size = Vector2(46, 40)
     layer.add_child(up)
+    mobile_control_nodes.append(up)
     up.button_down.connect(func(): touch_move.y = -1)
     up.button_up.connect(func(): if touch_move.y < 0: touch_move.y = 0)
 
@@ -521,6 +548,7 @@ func _make_ui():
     down.position = Vector2(105, 470)
     down.custom_minimum_size = Vector2(46, 40)
     layer.add_child(down)
+    mobile_control_nodes.append(down)
     down.button_down.connect(func(): touch_move.y = 1)
     down.button_up.connect(func(): if touch_move.y > 0: touch_move.y = 0)
 
@@ -529,6 +557,7 @@ func _make_ui():
     left.position = Vector2(45, 430)
     left.custom_minimum_size = Vector2(46, 40)
     layer.add_child(left)
+    mobile_control_nodes.append(left)
     left.button_down.connect(func(): touch_move.x = -1)
     left.button_up.connect(func(): if touch_move.x < 0: touch_move.x = 0)
 
@@ -537,6 +566,7 @@ func _make_ui():
     right.position = Vector2(165, 430)
     right.custom_minimum_size = Vector2(46, 40)
     layer.add_child(right)
+    mobile_control_nodes.append(right)
     right.button_down.connect(func(): touch_move.x = 1)
     right.button_up.connect(func(): if touch_move.x > 0: touch_move.x = 0)
 
@@ -549,9 +579,80 @@ func _make_ui():
             player.request_mobile_jump()
     )
     layer.add_child(jump_button)
+    mobile_control_nodes.append(jump_button)
 
     _create_fortline_minimap(layer)
     _create_end_screens()
+
+
+func _update_input_mode():
+    var next_mode := "PC"
+    if not Input.get_connected_joypads().is_empty():
+        next_mode = "CONTROLE"
+    elif OS.has_feature("android") or OS.has_feature("ios"):
+        next_mode = "CELULAR"
+    if next_mode == input_mode and is_instance_valid(input_mode_label):
+        return
+    input_mode = next_mode
+    for control in mobile_control_nodes:
+        if is_instance_valid(control):
+            control.visible = input_mode == "CELULAR"
+    if is_instance_valid(joystick_hint_label):
+        joystick_hint_label.visible = input_mode == "CELULAR"
+        joystick_hint_label.text = "TOQUE: controles na tela" if input_mode == "CELULAR" else ""
+    if is_instance_valid(input_mode_label):
+        input_mode_label.text = "MODO: " + input_mode
+
+func _make_build_preview(button: Button, piece_index: int):
+    var viewport_container := SubViewportContainer.new()
+    viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    viewport_container.offset_bottom = -20
+    viewport_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var sub_viewport := SubViewport.new()
+    sub_viewport.size = Vector2i(112, 68)
+    sub_viewport.transparent_bg = true
+    sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    viewport_container.add_child(sub_viewport)
+    button.add_child(viewport_container)
+    var preview_root := Node3D.new()
+    sub_viewport.add_child(preview_root)
+    var camera := Camera3D.new()
+    camera.position = Vector3(2.0, 1.8, 2.8)
+    camera.look_at(Vector3.ZERO, Vector3.UP)
+    camera.fov = 42.0
+    preview_root.add_child(camera)
+    var light := DirectionalLight3D.new()
+    light.rotation_degrees = Vector3(-45, -35, 0)
+    light.light_energy = 1.4
+    preview_root.add_child(light)
+    var preview_mesh := MeshInstance3D.new()
+    var material := StandardMaterial3D.new()
+    material.albedo_color = [Color("#62b8ed"), Color("#d8a45e"), Color("#83d18a")][piece_index]
+    material.roughness = 0.72
+    if piece_index == 0:
+        var wall := BoxMesh.new()
+        wall.size = Vector3(1.25, 1.45, 0.16)
+        preview_mesh.mesh = wall
+    elif piece_index == 1:
+        var floor := BoxMesh.new()
+        floor.size = Vector3(1.35, 0.14, 1.1)
+        preview_mesh.mesh = floor
+    else:
+        var ramp := BoxMesh.new()
+        ramp.size = Vector3(1.3, 0.16, 1.05)
+        preview_mesh.mesh = ramp
+        preview_mesh.rotation.x = deg_to_rad(-28.0)
+    preview_mesh.material_override = material
+    preview_root.add_child(preview_mesh)
+    var caption := Label.new()
+    caption.text = ["PAREDE", "PISO", "RAMPA"][piece_index]
+    caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+    caption.offset_top = -21
+    caption.offset_bottom = 0
+    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    caption.add_theme_font_size_override("font_size", 12)
+    button.add_child(caption)
 
 func _make_weapon_icon(kind: int) -> Texture2D:
     # Ícones de armas fictícias, em vista lateral e levemente inclinados.
@@ -712,6 +813,15 @@ func _open_settings():
     title.add_theme_font_size_override("font_size", 32)
     column.add_child(title)
 
+    var mode_info := Label.new()
+    mode_info.text = "MODO ATUAL: %s" % input_mode
+    mode_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(mode_info)
+    var controls_info := Label.new()
+    controls_info.text = "PC: WASD, mouse, espaço, Shift, 1-3, R, Z, C, B.\nCONTROLE: analógico esquerdo move; direito mira; A pula; RT/RB atira; X recarrega; Y troca arma; LB constrói; direcional seleciona peça.\nCELULAR: botões na tela."
+    controls_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    controls_info.custom_minimum_size = Vector2(310, 92)
+    column.add_child(controls_info)
     var graphics_label := Label.new()
     graphics_label.text = "QUALIDADE DOS GRÁFICOS"
     column.add_child(graphics_label)
