@@ -355,6 +355,16 @@ func _make_ui():
     right.button_down.connect(func(): touch_move.x = 1)
     right.button_up.connect(func(): if touch_move.x > 0: touch_move.x = 0)
 
+    var jump_button := Button.new()
+    jump_button.text = "PULAR"
+    jump_button.position = Vector2(820, 205)
+    jump_button.custom_minimum_size = Vector2(105, 58)
+    jump_button.pressed.connect(func():
+        if is_instance_valid(player):
+            player.request_mobile_jump()
+    )
+    layer.add_child(jump_button)
+
     _create_end_screens()
 
 func _create_end_screens():
