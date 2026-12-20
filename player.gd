@@ -85,6 +85,10 @@ func _physics_process(delta):
 func _shoot():
     if shoot_cooldown > 0:
         return
+    var main = get_parent()
+    if main.ammo_count <= 0:
+        return
+    main.ammo_count -= 1
     shoot_cooldown = 0.28
     var direction = -global_transform.basis.z
     shot.emit(global_position + Vector3(0, 1.25, 0), direction)
