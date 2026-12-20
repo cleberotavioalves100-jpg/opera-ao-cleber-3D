@@ -12,6 +12,7 @@ var body_mesh: MeshInstance3D
 var head_mesh: MeshInstance3D
 var camera_yaw := 0.0
 var camera_pitch := 0.0
+var first_person := true
 var mouse_sensitivity := 0.003
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -66,26 +67,38 @@ func _build_camera():
     camera = Camera3D.new()
     camera.current = true
     add_child(camera)
-    # Câmera em primeira pessoa, na altura dos olhos.
-    camera.position = Vector3(0, 1.62, 0)
-    if body_mesh:
-        body_mesh.visible = false
-    if head_mesh:
-        head_mesh.visible = false
     _update_camera()
 
 func _update_camera():
-    # O personagem fornece a rotação horizontal; a câmera controla a vertical.
-    camera.position = Vector3(0, 1.62, 0)
-    camera.rotation = Vector3(-camera_pitch, camera_yaw - rotation.y, 0)
+    if first_person:
+        # Primeira pessoa: câmera na altura dos olhos.
+        camera.position = Vector3(0, 1.62, 0)
+        camera.rotation = Vector3(-camera_pitch, camera_yaw - rotation.y, 0)
+        body_mesh.visible = false
+        head_mesh.visible = false
+    else:
+        # Terceira pessoa: câmera atrás e um pouco acima do personagem.
+        var distance := 6.0
+        var horizontal := Vector2(sin(camera_yaw), cos(camera_yaw)) * distance
+        camera.position = Vector3(horizontal.x, 2.8 + camera_pitch * 2.0, horizontal.y)
+        camera.look_at(global_position + Vector3(0, 1.2, 0), Vector3.UP)
+        body_mesh.visible = true
+        head_mesh.visible = true
 
 func _unhandled_input(event):
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         camera_yaw -= event.relative.x * mouse_sensitivity
         camera_pitch = clamp(camera_pitch + event.relative.y * mouse_sensitivity, -1.2, 1.2)
         _update_camera()
-    elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+    elif event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_C:
+            first_person = true
+            _update_camera()
+        elif event.keycode == KEY_V:
+            first_person = false
+            _update_camera()
+        elif event.keycode == KEY_ESCAPE:
+            Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
     elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
