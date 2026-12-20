@@ -110,8 +110,24 @@ func _unhandled_input(event):
         camera_yaw -= event.relative.x * mouse_sensitivity
         camera_pitch = clamp(camera_pitch + event.relative.y * mouse_sensitivity, -1.2, 1.2)
         _update_camera()
+    elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+        equip_weapon((weapon_index + 1) % weapon_names.size())
+    elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+        equip_weapon((weapon_index - 1 + weapon_names.size()) % weapon_names.size())
+    elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+        toggle_zoom()
     elif event is InputEventKey and event.pressed and not event.echo:
-        if event.keycode == KEY_C:
+        if event.keycode == KEY_1:
+            equip_weapon(0)
+        elif event.keycode == KEY_2:
+            equip_weapon(1)
+        elif event.keycode == KEY_3:
+            equip_weapon(2)
+        elif event.keycode == KEY_R:
+            reload_weapon()
+        elif event.keycode == KEY_Z:
+            toggle_zoom()
+        elif event.keycode == KEY_C:
             # C (câmera) alterna entre primeira e terceira pessoa.
             first_person = not first_person
             _update_camera()
@@ -203,6 +219,24 @@ func _shoot():
     shoot_cooldown = 0.28
     var direction = -camera.global_transform.basis.z
     shot.emit(camera.global_position, direction)
+
+func equip_weapon(index: int):
+    if index < 0 or index >= weapon_names.size():
+        return
+    weapon_index = index
+    ammo = weapon_ammo[index]
+    reserve_ammo = weapon_reserve[index]
+    is_reloading = false
+
+func reload_weapon():
+    if is_reloading or ammo >= weapon_magazines[weapon_index] or weapon_reserve[weapon_index] <= 0:
+        return
+    is_reloading = true
+    reload_timer = [1.0, 1.45, 1.65][weapon_index]
+
+func toggle_zoom():
+    zoom_enabled = not zoom_enabled
+    camera.fov = zoom_fov if zoom_enabled else normal_fov
 
 func take_hit():
     if invulnerability > 0:
