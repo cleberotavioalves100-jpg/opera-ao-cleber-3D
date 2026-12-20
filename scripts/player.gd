@@ -10,7 +10,7 @@ var invulnerability := 0.0
 var camera: Camera3D
 var body_mesh: MeshInstance3D
 var camera_yaw := 0.0
-var camera_pitch := -0.22
+var camera_pitch := 0.0
 var mouse_sensitivity := 0.003
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -64,18 +64,21 @@ func _build_camera():
     camera = Camera3D.new()
     camera.current = true
     add_child(camera)
+    # Câmera em primeira pessoa, na altura dos olhos.
+    camera.position = Vector3(0, 1.62, 0)
+    if body_mesh:
+        body_mesh.visible = false
     _update_camera()
 
 func _update_camera():
-    var distance := 7.0
-    var horizontal := Vector2(sin(camera_yaw), cos(camera_yaw)) * distance
-    camera.position = Vector3(horizontal.x, 3.0 + camera_pitch * 4.0, horizontal.y)
-    camera.look_at(global_position + Vector3(0, 1.25, 0), Vector3.UP)
+    # O personagem fornece a rotação horizontal; a câmera controla a vertical.
+    camera.position = Vector3(0, 1.62, 0)
+    camera.rotation = Vector3(-camera_pitch, camera_yaw - rotation.y, 0)
 
 func _unhandled_input(event):
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         camera_yaw -= event.relative.x * mouse_sensitivity
-        camera_pitch = clamp(camera_pitch - event.relative.y * mouse_sensitivity, -0.65, 0.18)
+        camera_pitch = clamp(camera_pitch + event.relative.y * mouse_sensitivity, -1.2, 1.2)
         _update_camera()
     elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
@@ -115,7 +118,7 @@ func _physics_process(delta):
         )
         if right_stick.length() > 0.18:
             camera_yaw -= right_stick.x * delta * 2.8
-            camera_pitch = clamp(camera_pitch - right_stick.y * delta * 2.0, -0.65, 0.18)
+            camera_pitch = clamp(camera_pitch + right_stick.y * delta * 2.0, -1.2, 1.2)
         controller_jump = Input.is_joy_button_pressed(pad, JOY_BUTTON_A)
         controller_shoot = Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.25
 
@@ -155,8 +158,8 @@ func _shoot():
     if shoot_cooldown > 0:
         return
     shoot_cooldown = 0.28
-    var direction = -global_transform.basis.z
-    shot.emit(global_position + Vector3(0, 1.25, 0), direction)
+    var direction = -camera.global_transform.basis.z
+    shot.emit(camera.global_position, direction)
 
 func take_hit():
     if invulnerability > 0:
