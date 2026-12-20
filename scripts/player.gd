@@ -4,15 +4,20 @@ signal hit
 signal shot(origin: Vector3, direction: Vector3)
 
 var speed := 6.0
+var jump_velocity := 5.5
 var shoot_cooldown := 0.0
 var invulnerability := 0.0
 var camera: Camera3D
 var body_mesh: MeshInstance3D
-var gun_tip: Marker3D
+var camera_yaw := 0.0
+var camera_pitch := -0.22
+var mouse_sensitivity := 0.003
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready():
     _build_player()
     _build_camera()
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _build_player():
     var body = CapsuleMesh.new()
@@ -57,29 +62,65 @@ func _build_player():
 
 func _build_camera():
     camera = Camera3D.new()
-    camera.position = Vector3(0, 4.2, 7.5)
-    camera.rotation_degrees = Vector3(-19, 0, 0)
     camera.current = true
     add_child(camera)
+    _update_camera()
+
+func _update_camera():
+    var distance := 7.0
+    var horizontal := Vector2(sin(camera_yaw), cos(camera_yaw)) * distance
+    camera.position = Vector3(horizontal.x, 3.0 + camera_pitch * 4.0, horizontal.y)
+    camera.look_at(global_position + Vector3(0, 1.25, 0), Vector3.UP)
+
+func _unhandled_input(event):
+    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+        camera_yaw -= event.relative.x * mouse_sensitivity
+        camera_pitch = clamp(camera_pitch - event.relative.y * mouse_sensitivity, -0.65, 0.18)
+        _update_camera()
+    elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+    elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _physics_process(delta):
     shoot_cooldown = max(0.0, shoot_cooldown - delta)
     invulnerability = max(0.0, invulnerability - delta)
-    var input_dir = Vector2(
-        Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"),
-        Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up")
-    )
+
+    var x := 0.0
+    var z := 0.0
+    if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+        x -= 1.0
+    if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+        x += 1.0
+    if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+        z -= 1.0
+    if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+        z += 1.0
+
+    var input_dir := Vector2(x, z)
     var main = get_parent()
     if main.get("touch_move") != null:
         input_dir += main.touch_move
     input_dir = input_dir.limit_length()
-    var move = Vector3(input_dir.x, 0, input_dir.y)
-    velocity.x = move.x * speed
-    velocity.z = move.z * speed
-    if move.length() > 0.1:
-        look_at(global_position + move, Vector3.UP)
+
+    var forward := Vector3(-sin(camera_yaw), 0, -cos(camera_yaw))
+    var right := Vector3(cos(camera_yaw), 0, -sin(camera_yaw))
+    var move_dir := (right * input_dir.x + forward * -input_dir.y).normalized()
+    velocity.x = move_dir.x * speed
+    velocity.z = move_dir.z * speed
+
+    if not is_on_floor():
+        velocity.y -= gravity * delta
+    elif Input.is_key_pressed(KEY_SPACE):
+        velocity.y = jump_velocity
+
+    if move_dir.length() > 0.1:
+        look_at(global_position + move_dir, Vector3.UP)
+
     move_and_slide()
-    if Input.is_action_pressed("ui_accept") or main.get("fire_pressed"):
+    _update_camera()
+
+    if Input.is_action_pressed("ui_accept") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or main.get("fire_pressed"):
         _shoot()
 
 func _shoot():
