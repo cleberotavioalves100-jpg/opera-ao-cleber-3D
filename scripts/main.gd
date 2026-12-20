@@ -253,11 +253,26 @@ func _make_ui():
 
     var fire = Button.new()
     fire.text = "ATIRAR"
-    fire.position = Vector2(810, 430)
-    fire.custom_minimum_size = Vector2(125, 75)
+    fire.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    fire.position = Vector2(-112, -88)
+    fire.custom_minimum_size = Vector2(88, 58)
+    fire.mouse_filter = Control.MOUSE_FILTER_STOP
     fire.button_down.connect(func(): fire_pressed = true)
     fire.button_up.connect(func(): fire_pressed = false)
     layer.add_child(fire)
+
+    var camera_button := Button.new()
+    camera_button.text = "CÂMERA"
+    camera_button.tooltip_text = "Alternar primeira e terceira pessoa"
+    camera_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    camera_button.position = Vector2(-112, -158)
+    camera_button.custom_minimum_size = Vector2(88, 48)
+    camera_button.pressed.connect(func():
+        if is_instance_valid(player):
+            player.first_person = not player.first_person
+            player._update_camera()
+    )
+    layer.add_child(camera_button)
 
     var reload_button = Button.new()
     reload_button.text = "RECARREGAR (R)"
