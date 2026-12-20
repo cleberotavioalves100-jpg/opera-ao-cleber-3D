@@ -24,6 +24,10 @@ var fire_pressed := false
 var ui_layer: CanvasLayer
 var game_over_overlay: ColorRect
 var menu_overlay: ColorRect
+var world_environment_node: WorldEnvironment
+var sun_light: DirectionalLight3D
+var graphics_quality := 1
+var shadows_enabled := true
 
 func _ready():
     _make_world()
@@ -63,6 +67,7 @@ func _process(delta):
 
 func _make_world():
     var env = WorldEnvironment.new()
+    world_environment_node = env
     var environment = Environment.new()
     environment.background_mode = Environment.BG_SKY
     var sky = Sky.new()
@@ -81,6 +86,8 @@ func _make_world():
     add_child(env)
 
     var sun = DirectionalLight3D.new()
+    sun_light = sun
+    sun.shadow_enabled = shadows_enabled
     sun.rotation_degrees = Vector3(-55, -30, 0)
     sun.light_energy = 1.2
     add_child(sun)
@@ -272,23 +279,30 @@ func _make_ui():
     layer.add_child(build_button)
 
     var top_right := HBoxContainer.new()
-    top_right.position = Vector2(790, 12)
-    top_right.add_theme_constant_override("separation", 8)
+    top_right.position = Vector2(690, 12)
+    top_right.add_theme_constant_override("separation", 6)
     layer.add_child(top_right)
 
     var home_button := Button.new()
     home_button.text = "⌂"
-    home_button.tooltip_text = "Menu"
-    home_button.custom_minimum_size = Vector2(54, 48)
-    home_button.add_theme_font_size_override("font_size", 26)
+    home_button.tooltip_text = "Início"
+    home_button.custom_minimum_size = Vector2(48, 48)
+    home_button.add_theme_font_size_override("font_size", 25)
     home_button.pressed.connect(_show_menu)
     top_right.add_child(home_button)
+
+    var menu_button := Button.new()
+    menu_button.text = "MENU"
+    menu_button.tooltip_text = "Abrir menu"
+    menu_button.custom_minimum_size = Vector2(76, 48)
+    menu_button.pressed.connect(_show_menu)
+    top_right.add_child(menu_button)
 
     var settings_button := Button.new()
     settings_button.text = "⚙"
     settings_button.tooltip_text = "Configurações"
-    settings_button.custom_minimum_size = Vector2(54, 48)
-    settings_button.add_theme_font_size_override("font_size", 26)
+    settings_button.custom_minimum_size = Vector2(48, 48)
+    settings_button.add_theme_font_size_override("font_size", 25)
     settings_button.pressed.connect(_open_settings)
     top_right.add_child(settings_button)
 
@@ -451,6 +465,27 @@ func _open_settings():
     title.add_theme_font_size_override("font_size", 32)
     column.add_child(title)
 
+    var graphics_label := Label.new()
+    graphics_label.text = "QUALIDADE DOS GRÁFICOS"
+    column.add_child(graphics_label)
+    var graphics_option := OptionButton.new()
+    graphics_option.add_item("Baixa (mais leve)", 0)
+    graphics_option.add_item("Média", 1)
+    graphics_option.add_item("Alta", 2)
+    graphics_option.select(graphics_quality)
+    graphics_option.item_selected.connect(_set_graphics_quality)
+    column.add_child(graphics_option)
+
+    var shadows_label := Label.new()
+    shadows_label.text = "SOMBRAS"
+    column.add_child(shadows_label)
+    var shadows_option := OptionButton.new()
+    shadows_option.add_item("Desativadas", 0)
+    shadows_option.add_item("Ativadas", 1)
+    shadows_option.select(1 if shadows_enabled else 0)
+    shadows_option.item_selected.connect(_set_shadows)
+    column.add_child(shadows_option)
+
     var map_label := Label.new()
     map_label.text = "TAMANHO DO MAPA"
     column.add_child(map_label)
@@ -468,6 +503,25 @@ func _open_settings():
         _start_game_if_needed()
     )
     column.add_child(close_button)
+
+func _set_graphics_quality(index: int):
+    graphics_quality = clampi(index, 0, 2)
+    var viewport := get_viewport()
+    if graphics_quality == 0:
+        viewport.msaa_3d = Viewport.MSAA_DISABLED
+        viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+    elif graphics_quality == 1:
+        viewport.msaa_3d = Viewport.MSAA_2X
+        viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+    else:
+        viewport.msaa_3d = Viewport.MSAA_4X
+        viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+    _set_shadows(1 if shadows_enabled else 0)
+
+func _set_shadows(index: int):
+    shadows_enabled = index == 1
+    if is_instance_valid(sun_light):
+        sun_light.shadow_enabled = shadows_enabled
 
 func _start_game_if_needed():
     if is_instance_valid(player) and not game_over:
