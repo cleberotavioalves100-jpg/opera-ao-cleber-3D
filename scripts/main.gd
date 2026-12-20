@@ -274,23 +274,36 @@ func _make_ui():
     )
     layer.add_child(camera_button)
 
-    var reload_button = Button.new()
-    reload_button.text = "RECARREGAR (R)"
-    reload_button.position = Vector2(790, 350)
-    reload_button.custom_minimum_size = Vector2(145, 55)
-    reload_button.pressed.connect(func(): player.reload_weapon())
+    var reload_button := Button.new()
+    reload_button.text = "RECARREGAR"
+    reload_button.tooltip_text = "Recarregar (R)"
+    reload_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    reload_button.position = Vector2(-132, -292)
+    reload_button.custom_minimum_size = Vector2(120, 48)
+    reload_button.pressed.connect(func():
+        if is_instance_valid(player):
+            player.reload_weapon()
+    )
     layer.add_child(reload_button)
 
-    var zoom_button = Button.new()
-    zoom_button.text = "ZOOM (Z)"
-    zoom_button.position = Vector2(790, 285)
-    zoom_button.custom_minimum_size = Vector2(145, 55)
-    zoom_button.pressed.connect(func(): player.toggle_zoom())
+    var zoom_button := Button.new()
+    zoom_button.text = "ZOOM"
+    zoom_button.tooltip_text = "Alternar zoom (Z)"
+    zoom_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    zoom_button.position = Vector2(-132, -232)
+    zoom_button.custom_minimum_size = Vector2(120, 48)
+    zoom_button.pressed.connect(func():
+        if is_instance_valid(player):
+            player.toggle_zoom()
+    )
     layer.add_child(zoom_button)
-    var build_button = Button.new()
-    build_button.text = "CONSTRUIR PAREDE (B)"
-    build_button.position = Vector2(635, 350)
-    build_button.custom_minimum_size = Vector2(150, 55)
+
+    var build_button := Button.new()
+    build_button.text = "CONSTRUIR"
+    build_button.tooltip_text = "Construir parede (B)"
+    build_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    build_button.position = Vector2(-272, -292)
+    build_button.custom_minimum_size = Vector2(128, 48)
     build_button.pressed.connect(build_wall)
     layer.add_child(build_button)
 
@@ -335,25 +348,46 @@ func _make_ui():
     crosshair.add_theme_constant_override("shadow_offset_y", 2)
     layer.add_child(crosshair)
 
-    var weapon_glock = Button.new()
-    weapon_glock.text = "1  GLOCK"
+    var weapon_glock := Button.new()
+    weapon_glock.text = "1"
+    weapon_glock.tooltip_text = "Pistola"
+    weapon_glock.icon = _make_weapon_icon(0)
+    weapon_glock.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    weapon_glock.expand_icon = true
     weapon_glock.position = Vector2(300, 465)
-    weapon_glock.custom_minimum_size = Vector2(105, 48)
-    weapon_glock.pressed.connect(func(): player.equip_weapon(0))
+    weapon_glock.custom_minimum_size = Vector2(82, 52)
+    weapon_glock.pressed.connect(func():
+        if is_instance_valid(player):
+            player.equip_weapon(0)
+    )
     layer.add_child(weapon_glock)
 
-    var weapon_ak = Button.new()
-    weapon_ak.text = "2  AK-47"
-    weapon_ak.position = Vector2(410, 465)
-    weapon_ak.custom_minimum_size = Vector2(105, 48)
-    weapon_ak.pressed.connect(func(): player.equip_weapon(1))
+    var weapon_ak := Button.new()
+    weapon_ak.text = "2"
+    weapon_ak.tooltip_text = "Rifle"
+    weapon_ak.icon = _make_weapon_icon(1)
+    weapon_ak.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    weapon_ak.expand_icon = true
+    weapon_ak.position = Vector2(388, 465)
+    weapon_ak.custom_minimum_size = Vector2(82, 52)
+    weapon_ak.pressed.connect(func():
+        if is_instance_valid(player):
+            player.equip_weapon(1)
+    )
     layer.add_child(weapon_ak)
 
-    var weapon_shotgun = Button.new()
-    weapon_shotgun.text = "3  DOZE"
-    weapon_shotgun.position = Vector2(520, 465)
-    weapon_shotgun.custom_minimum_size = Vector2(105, 48)
-    weapon_shotgun.pressed.connect(func(): player.equip_weapon(2))
+    var weapon_shotgun := Button.new()
+    weapon_shotgun.text = "3"
+    weapon_shotgun.tooltip_text = "Espingarda"
+    weapon_shotgun.icon = _make_weapon_icon(2)
+    weapon_shotgun.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    weapon_shotgun.expand_icon = true
+    weapon_shotgun.position = Vector2(476, 465)
+    weapon_shotgun.custom_minimum_size = Vector2(82, 52)
+    weapon_shotgun.pressed.connect(func():
+        if is_instance_valid(player):
+            player.equip_weapon(2)
+    )
     layer.add_child(weapon_shotgun)
 
     var up = Button.new()
@@ -399,6 +433,20 @@ func _make_ui():
     layer.add_child(jump_button)
 
     _create_end_screens()
+
+func _make_weapon_icon(kind: int) -> Texture2D:
+    # Ícones de armas fictícias, em vista lateral e levemente inclinados.
+    var svg := ""
+    if kind == 0:
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64"><g transform="rotate(-8 64 32)" fill="#dce8f5" stroke="#202a38" stroke-width="3" stroke-linejoin="round"><path d="M18 24 L80 24 L86 31 L76 39 L40 39 L34 48 L24 46 L28 36 L18 34 Z"/><path d="M78 25 L112 25 L112 31 L84 34 Z"/><path d="M48 39 L63 39 L59 56 L43 54 Z"/></g></svg>"""
+    elif kind == 1:
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64"><g transform="rotate(-8 64 32)" fill="#dce8f5" stroke="#202a38" stroke-width="3" stroke-linejoin="round"><path d="M8 25 L28 25 L36 29 L86 29 L90 36 L72 41 L40 39 L31 47 L17 44 L22 35 L8 33 Z"/><path d="M82 28 L120 28 L120 33 L88 36 Z"/><path d="M55 40 L69 40 L67 57 L53 55 Z"/><path d="M30 21 L78 21 L78 25 L30 25 Z"/></g></svg>"""
+    else:
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64"><g transform="rotate(-8 64 32)" fill="#dce8f5" stroke="#202a38" stroke-width="3" stroke-linejoin="round"><path d="M12 25 L44 25 L54 29 L91 29 L96 36 L52 40 L40 36 L25 46 L13 43 L20 34 L12 32 Z"/><path d="M88 28 L121 28 L121 34 L94 36 Z"/><path d="M48 39 L65 39 L62 56 L47 54 Z"/></g></svg>"""
+    var icon_image := Image.load_svg_from_string(svg)
+    if icon_image.is_empty():
+        return null
+    return ImageTexture.create_from_image(icon_image)
 
 func _create_end_screens():
     game_over_overlay = ColorRect.new()
