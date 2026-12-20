@@ -1,6 +1,8 @@
 const JoystickScript = preload("res://scripts/virtual_joystick.gd")
 extends Node3D
 
+const JoystickScript = preload("res://scripts/virtual_joystick.gd")
+
 const PlayerScript = preload("res://scripts/player.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 
@@ -15,6 +17,10 @@ var life_label: Label
 var message_label: Label
 var touch_move := Vector2.ZERO
 var fire_pressed := false
+var ammo_count := 60
+var medkit_count := 0
+var shield_count := 0
+var loot_label: Label
 
 func _ready():
     _make_world()
@@ -27,6 +33,7 @@ func _ready():
     player.shot.connect(_on_player_shot)
     _spawn_enemy()
     _spawn_enemy()
+    _spawn_loot_items()
 
 func _process(delta):
     if game_over:
@@ -40,6 +47,8 @@ func _process(delta):
             enemies.erase(e)
     score_label.text = "PONTOS: %d" % score
     life_label.text = "VIDAS: %d" % lives
+    if is_instance_valid(loot_label):
+        loot_label.text = "MUNIÇÃO: %d   KITS: %d   ESCUDOS: %d" % [ammo_count, medkit_count, shield_count]
 
 func _make_world():
     var env = WorldEnvironment.new()
@@ -104,6 +113,12 @@ func _make_ui():
     life_label.add_theme_font_size_override("font_size", 20)
     vbox.add_child(life_label)
 
+    loot_label = Label.new()
+    loot_label.text = "MUNIÇÃO: 60   KITS: 0   ESCUDOS: 0"
+    loot_label.position = Vector2(14, 88)
+    loot_label.add_theme_font_size_override("font_size", 16)
+    layer.add_child(loot_label)
+
     message_label = Label.new()
     message_label.text = "OPERAÇÃO CLEBER 3D"
     message_label.position = Vector2(300, 12)
@@ -155,6 +170,56 @@ func _make_ui():
     layer.add_child(right)
     right.button_down.connect(func(): touch_move.x = 1)
     right.button_up.connect(func(): if touch_move.x > 0: touch_move.x = 0)
+
+func _spawn_loot_items() -> void:
+    var drops := [
+        [Vector3(-10, 0.45, -8), "ammo"], [Vector3(9, 0.45, -12), "medkit"],
+        [Vector3(-13, 0.45, 11), "shield"], [Vector3(13, 0.45, 13), "weapon"],
+        [Vector3(0, 0.45, -16), "ammo"], [Vector3(16, 0.45, 2), "medkit"]
+    ]
+    for drop in drops:
+        _spawn_loot(drop[0], drop[1])
+
+func _spawn_loot(pos: Vector3, kind: String) -> void:
+    var pickup := Area3D.new()
+    pickup.position = pos
+    pickup.name = "Loot_" + kind
+    var mesh_instance := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = Vector3(0.65, 0.65, 0.65)
+    mesh_instance.mesh = box
+    var material := StandardMaterial3D.new()
+    match kind:
+        "ammo": material.albedo_color = Color(1.0, 0.72, 0.12)
+        "medkit": material.albedo_color = Color(0.18, 0.95, 0.38)
+        "shield": material.albedo_color = Color(0.15, 0.62, 1.0)
+        _: material.albedo_color = Color(0.78, 0.34, 1.0)
+    material.emission_enabled = true
+    material.emission = material.albedo_color * 0.45
+    mesh_instance.material_override = material
+    pickup.add_child(mesh_instance)
+    var collision := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 1.15
+    collision.shape = sphere
+    pickup.add_child(collision)
+    pickup.body_entered.connect(func(body):
+        if body == player:
+            _collect_loot(kind, pickup)
+    )
+    add_child(pickup)
+
+func _collect_loot(kind: String, pickup: Area3D) -> void:
+    match kind:
+        "ammo": ammo_count += 30
+        "medkit":
+            medkit_count += 1
+            lives = mini(3, lives + 1)
+        "shield": shield_count += 1
+        "weapon":
+            ammo_count += 20
+            score += 5
+    pickup.queue_free()
 
 func _spawn_enemy():
     if enemies.size() >= 10:
