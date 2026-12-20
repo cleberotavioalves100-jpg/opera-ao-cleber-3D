@@ -12,6 +12,11 @@ var game_over := false
 var score_label: Label
 var life_label: Label
 var ammo_label: Label
+var health_bar: ProgressBar
+var shield_bar: ProgressBar
+var stamina_bar: ProgressBar
+var selected_character := 2
+var audio_player: AudioStreamPlayer
 var message_label: Label
 var touch_move := Vector2.ZERO
 var fire_pressed := false
@@ -42,6 +47,9 @@ func _process(delta):
         if not is_instance_valid(e):
             enemies.erase(e)
     score_label.text = "PONTOS: %d" % score
+    health_bar.value = player.health
+    shield_bar.value = player.shield
+    stamina_bar.value = player.stamina
     life_label.text = "VIDAS: %d" % lives
     if is_instance_valid(player) and ammo_label:
         ammo_label.text = "%s  |  %d / %d" % [player.weapon_names[player.weapon_index], player.ammo, player.reserve_ammo]
@@ -171,6 +179,27 @@ func _make_ui():
     ammo_label.text = "GLOCK  |  12 / 72"
     ammo_label.add_theme_font_size_override("font_size", 18)
     vbox.add_child(ammo_label)
+    health_bar = ProgressBar.new()
+    health_bar.max_value = 100
+    health_bar.value = 100
+    health_bar.custom_minimum_size = Vector2(190, 16)
+    vbox.add_child(health_bar)
+    var hp_text = Label.new()
+    hp_text.text = "VIDA"
+    vbox.add_child(hp_text)
+    shield_bar = ProgressBar.new()
+    shield_bar.max_value = 100
+    shield_bar.value = 0
+    shield_bar.custom_minimum_size = Vector2(190, 14)
+    vbox.add_child(shield_bar)
+    var shield_text = Label.new()
+    shield_text.text = "ESCUDO AZUL"
+    vbox.add_child(shield_text)
+    stamina_bar = ProgressBar.new()
+    stamina_bar.max_value = 100
+    stamina_bar.value = 100
+    stamina_bar.custom_minimum_size = Vector2(190, 12)
+    vbox.add_child(stamina_bar)
 
     message_label = Label.new()
     message_label.text = "OPERAÇÃO CLEBER 3D"
@@ -344,6 +373,45 @@ func _show_menu():
     game_over_overlay.visible = false
     menu_overlay.visible = true
 
+func _make_character_menu():
+    menu_overlay.visible = true
+    var column = menu_overlay.get_child(0).get_child(0)
+    var info = Label.new()
+    info.text = "ESCOLHA SEU PERSONAGEM"
+    info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(info)
+    var sponge = Button.new()
+    sponge.text = "1 - BOB ESPONJA (visual de esponja)"
+    sponge.pressed.connect(func(): _select_character(0, sponge))
+    column.add_child(sponge)
+    var banana = Button.new()
+    banana.text = "2 - BANANA"
+    banana.pressed.connect(func(): _select_character(1, banana))
+    column.add_child(banana)
+    var human = Button.new()
+    human.text = "3 - HUMANO NORMAL"
+    human.pressed.connect(func(): _select_character(2, human))
+    column.add_child(human)
+    var start = Button.new()
+    start.text = "COMEÇAR PARTIDA"
+    start.custom_minimum_size = Vector2(240, 55)
+    start.pressed.connect(_start_game)
+    column.add_child(start)
+    _select_character(2, human)
+
+func _select_character(character_id: int, _button: Button):
+    selected_character = character_id
+    if is_instance_valid(player):
+        player.set_character(character_id)
+
+func _start_game():
+    menu_overlay.visible = false
+    player.set_character(selected_character)
+    player.set_physics_process(true)
+    _spawn_enemy()
+    _spawn_enemy()
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func _spawn_enemy():
     if enemies.size() >= 10:
         return
@@ -357,7 +425,7 @@ func _spawn_enemy():
     enemy.reached_player.connect(_on_player_hit)
     enemies.append(enemy)
 
-func _on_player_shot(origin: Vector3, direction: Vector3):
+func _on_player_shot(origin: Vector3, direction: Vector3, damage: int, shot_distance: float):
     # Projétil visual que atravessa a tela na direção do disparo.
     var bullet = MeshInstance3D.new()
     var bullet_mesh = SphereMesh.new()
@@ -372,7 +440,7 @@ func _on_player_shot(origin: Vector3, direction: Vector3):
     bullet.material_override = bullet_material
     add_child(bullet)
     bullet.global_position = origin
-    var bullet_tween = create_tween()
+    _play_tone([520.0, 260.0, 130.0][player.weapon_index], 0.055)\n    var bullet_tween = create_tween()
     var shot_distance: float = player.weapon_distances[player.weapon_index]
     bullet_tween.tween_property(bullet, "global_position", origin + direction * shot_distance, 0.32)
     bullet_tween.finished.connect(func(): bullet.queue_free())
@@ -383,7 +451,7 @@ func _on_player_shot(origin: Vector3, direction: Vector3):
     query.exclude = [player.get_rid()]
     var result = space.intersect_ray(query)
     if result and result.collider and result.collider.has_method("take_hit"):
-        result.collider.take_hit()
+        result.collider.take_hit(damage)
 
 func _on_enemy_destroyed(enemy):
     enemies.erase(enemy)
