@@ -1225,7 +1225,8 @@ func _input(event):
         get_tree().reload_current_scene()
 
 func _find_touch_button(node: Node, point: Vector2) -> Button:
-    for child in node.get_children().slice(0, node.get_child_count()).reversed():
+    for child_index in range(node.get_child_count() - 1, -1, -1):
+        var child := node.get_child(child_index)
         var found := _find_touch_button(child, point)
         if found != null:
             return found
