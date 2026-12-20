@@ -54,8 +54,8 @@ func _physics_process(delta):
         reached_player.emit()
         queue_free()
 
-func take_hit():
-    hp -= 1
+func take_hit(damage: int = 20):
+    hp -= max(1, int(ceil(float(damage) / 20.0)))
     if hp <= 0:
         destroyed.emit(self)
         queue_free()
