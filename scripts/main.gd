@@ -50,6 +50,7 @@ func _ready():
     player.set_physics_process(false)
     _make_character_menu()
     _make_buildings()
+    _make_battle_royale_island()
     _spawn_loot(Vector3(-8, 0, -7), "weapon", 1)
     _spawn_loot(Vector3(8, 0, -9), "weapon", 2)
     _spawn_loot(Vector3(0, 0, -15), "ammo", 0)
@@ -1277,3 +1278,110 @@ func _building_box(parent: StaticBody3D, local_pos: Vector3, box_size: Vector3, 
     collision.shape = shape
     collision.position = local_pos
     parent.add_child(collision)
+
+
+func _make_battle_royale_island():
+    # Estradas e pontos de interesse para transformar o terreno numa ilha Battle Royale.
+    var poi_positions := [
+        Vector3(-38, 0, -28),
+        Vector3(36, 0, -34),
+        Vector3(0, 0, 42),
+        Vector3(-55, 0, -70),
+        Vector3(52, 0, -68),
+        Vector3(-62, 0, 35),
+        Vector3(61, 0, 52)
+    ]
+    var road_pairs := [[0, 1], [0, 2], [0, 5], [1, 4], [1, 6], [2, 5], [2, 6], [3, 0], [3, 4]]
+    for pair in road_pairs:
+        _add_map_road(poi_positions[pair[0]], poi_positions[pair[1]])
+
+    _add_poi_sign(Vector3(-38, 0, -20), "VILA VERDE")
+    _add_poi_sign(Vector3(36, 0, -26), "PORTO AZUL")
+    _add_poi_sign(Vector3(0, 0, 50), "FAZENDA SUL")
+    _add_poi_sign(Vector3(-55, 0, -62), "TORRES DO NORTE")
+    _add_poi_sign(Vector3(52, 0, -60), "CENTRAL DE ENERGIA")
+    _add_poi_sign(Vector3(-62, 0, 43), "ACAMPAMENTO")
+    _add_poi_sign(Vector3(61, 0, 60), "COLINAS")
+
+    # Lago no lado leste da ilha.
+    var lake := MeshInstance3D.new()
+    var lake_mesh := CylinderMesh.new()
+    lake_mesh.top_radius = 13.0
+    lake_mesh.bottom_radius = 13.0
+    lake_mesh.height = 0.12
+    lake.mesh = lake_mesh
+    lake.position = Vector3(91, -0.015, 5)
+    var lake_material := StandardMaterial3D.new()
+    lake_material.albedo_color = Color("#258bb5")
+    lake_material.roughness = 0.28
+    lake_material.metallic = 0.12
+    lake.material_override = lake_material
+    add_child(lake)
+
+    # Árvores nas bordas e entre os pontos de interesse, sem lotar o centro.
+    var tree_positions := [
+        Vector3(-100, 0, -95), Vector3(-83, 0, -82), Vector3(-105, 0, -45),
+        Vector3(-98, 0, 5), Vector3(-104, 0, 62), Vector3(-88, 0, 91),
+        Vector3(-52, 0, 103), Vector3(-12, 0, 108), Vector3(35, 0, 104),
+        Vector3(82, 0, 91), Vector3(105, 0, 55), Vector3(108, 0, 12),
+        Vector3(104, 0, -38), Vector3(88, 0, -91), Vector3(45, 0, -105),
+        Vector3(0, 0, -108), Vector3(-42, 0, -105), Vector3(20, 0, 72),
+        Vector3(-20, 0, -52), Vector3(75, 0, 28), Vector3(-78, 0, 18),
+        Vector3(18, 0, -82), Vector3(-18, 0, 78), Vector3(78, 0, -18)
+    ]
+    for tree_pos in tree_positions:
+        _add_island_tree(tree_pos)
+
+
+func _add_map_road(start: Vector3, finish: Vector3):
+    var delta := finish - start
+    var road := MeshInstance3D.new()
+    var road_mesh := PlaneMesh.new()
+    road_mesh.size = Vector2(6.0, delta.length())
+    road.mesh = road_mesh
+    road.position = (start + finish) * 0.5 + Vector3(0, 0.012, 0)
+    road.rotation.y = atan2(delta.x, delta.z)
+    var road_material := StandardMaterial3D.new()
+    road_material.albedo_color = Color("#555b5d")
+    road_material.roughness = 1.0
+    road.material_override = road_material
+    add_child(road)
+
+
+func _add_poi_sign(where: Vector3, title: String):
+    var sign := Label3D.new()
+    sign.text = title
+    sign.position = where + Vector3(0, 5.0, 0)
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    sign.font_size = 42
+    sign.pixel_size = 0.012
+    sign.outline_size = 8
+    sign.modulate = Color("#fff2b3")
+    sign.no_depth_test = true
+    add_child(sign)
+
+
+func _add_island_tree(where: Vector3):
+    var trunk := MeshInstance3D.new()
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.22
+    trunk_mesh.bottom_radius = 0.34
+    trunk_mesh.height = 2.2
+    trunk.mesh = trunk_mesh
+    trunk.position = where + Vector3(0, 1.1, 0)
+    var trunk_material := StandardMaterial3D.new()
+    trunk_material.albedo_color = Color("#76513a")
+    trunk.material_override = trunk_material
+    add_child(trunk)
+
+    var crown := MeshInstance3D.new()
+    var crown_mesh := SphereMesh.new()
+    crown_mesh.radius = 1.45
+    crown_mesh.height = 2.7
+    crown.mesh = crown_mesh
+    crown.position = where + Vector3(0, 2.8, 0)
+    var crown_material := StandardMaterial3D.new()
+    crown_material.albedo_color = Color("#347b48")
+    crown_material.roughness = 1.0
+    crown.material_override = crown_material
+    add_child(crown)
