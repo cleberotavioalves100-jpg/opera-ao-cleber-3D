@@ -28,6 +28,7 @@ var world_environment_node: WorldEnvironment
 var sun_light: DirectionalLight3D
 var graphics_quality := 1
 var shadows_enabled := true
+var settings_from_menu := false
 
 func _ready():
     _make_world()
@@ -278,8 +279,17 @@ func _make_ui():
     build_button.pressed.connect(build_wall)
     layer.add_child(build_button)
 
+    var settings_button := Button.new()
+    settings_button.text = "⚙"
+    settings_button.tooltip_text = "Configurações"
+    settings_button.position = Vector2(14, 12)
+    settings_button.custom_minimum_size = Vector2(52, 48)
+    settings_button.add_theme_font_size_override("font_size", 27)
+    settings_button.pressed.connect(_open_settings)
+    layer.add_child(settings_button)
+
     var top_right := HBoxContainer.new()
-    top_right.position = Vector2(690, 12)
+    top_right.position = Vector2(820, 12)
     top_right.add_theme_constant_override("separation", 6)
     layer.add_child(top_right)
 
@@ -297,14 +307,6 @@ func _make_ui():
     menu_button.custom_minimum_size = Vector2(76, 48)
     menu_button.pressed.connect(_show_menu)
     top_right.add_child(menu_button)
-
-    var settings_button := Button.new()
-    settings_button.text = "⚙"
-    settings_button.tooltip_text = "Configurações"
-    settings_button.custom_minimum_size = Vector2(48, 48)
-    settings_button.add_theme_font_size_override("font_size", 25)
-    settings_button.pressed.connect(_open_settings)
-    top_right.add_child(settings_button)
 
 
     var crosshair = Label.new()
@@ -455,6 +457,7 @@ func _create_end_screens():
 func _open_settings():
     if not is_instance_valid(menu_overlay):
         return
+    settings_from_menu = menu_overlay.visible
     menu_overlay.visible = true
     var column = menu_overlay.get_child(0).get_child(0)
     for child in column.get_children():
@@ -497,10 +500,13 @@ func _open_settings():
     column.add_child(map_size)
 
     var close_button := Button.new()
-    close_button.text = "VOLTAR AO JOGO"
+    close_button.text = "VOLTAR"
     close_button.pressed.connect(func():
-        menu_overlay.visible = false
-        _start_game_if_needed()
+        if settings_from_menu:
+            _make_character_menu()
+        else:
+            menu_overlay.visible = false
+            _start_game_if_needed()
     )
     column.add_child(close_button)
 
@@ -535,12 +541,16 @@ func _show_menu():
         player.set_character(selected_character)
         player.equip_weapon(selected_weapon)
         player.first_person = false
+        player.global_position = Vector3(0, 0, 5)
+        player.camera_yaw = 0.0
+        player.camera_pitch = 0.12
         player._update_camera()
-    menu_overlay.visible = true
+    _make_character_menu()
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _make_character_menu():
     menu_overlay.visible = true
+    menu_overlay.color = Color(0.015, 0.035, 0.07, 0.28)
     var column = menu_overlay.get_child(0).get_child(0)
     for child in column.get_children():
         child.queue_free()
@@ -573,7 +583,22 @@ func _make_character_menu():
         player.equip_weapon(selected_weapon)
         player.set_physics_process(false)
         player.first_person = false
+        player.global_position = Vector3(0, 0, 5)
+        player.camera_yaw = 0.0
+        player.camera_pitch = 0.12
         player._update_camera()
+
+    var menu_gear := menu_overlay.get_node_or_null("MenuSettingsButton")
+    if not is_instance_valid(menu_gear):
+        menu_gear = Button.new()
+        menu_gear.name = "MenuSettingsButton"
+        menu_gear.text = "⚙"
+        menu_gear.tooltip_text = "Configurações"
+        menu_gear.position = Vector2(14, 12)
+        menu_gear.custom_minimum_size = Vector2(52, 48)
+        menu_gear.add_theme_font_size_override("font_size", 27)
+        menu_gear.pressed.connect(_open_settings)
+        menu_overlay.add_child(menu_gear)
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _select_weapon(weapon_id: int, _button: Button):
