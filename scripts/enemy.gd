@@ -9,6 +9,11 @@ var hp := 2
 var body_mesh: MeshInstance3D
 var shoot_timer := 0.8
 var shoot_range := 18.0
+var left_leg: MeshInstance3D
+var right_leg: MeshInstance3D
+var left_arm: MeshInstance3D
+var right_arm: MeshInstance3D
+var walk_phase := 0.0
 
 func _ready():
     # Corpo humano simples em estilo low-poly.
@@ -53,6 +58,10 @@ func _ready():
         arm_mesh.height = 0.72
         arm.mesh = arm_mesh
         arm.material_override = shirt
+        if side < 0.0:
+            left_arm = arm
+        else:
+            right_arm = arm
         arm.position = Vector3(side * 0.43, 1.05, -0.08)
         arm.rotation.z = side * -0.22
         add_child(arm)
@@ -65,6 +74,10 @@ func _ready():
         var pants := StandardMaterial3D.new()
         pants.albedo_color = Color("#344253")
         leg.material_override = pants
+        if side < 0.0:
+            left_leg = leg
+        else:
+            right_leg = leg
         leg.position = Vector3(side * 0.19, 0.38, 0)
         add_child(leg)
 
@@ -101,6 +114,11 @@ func _physics_process(delta):
         velocity.z = move_direction.z * speed
         look_at(global_position + move_direction, Vector3.UP)
         move_and_slide()
+        walk_phase += delta * 7.5
+        left_leg.rotation.x = sin(walk_phase) * 0.48
+        right_leg.rotation.x = -sin(walk_phase) * 0.48
+        left_arm.rotation.x = -sin(walk_phase) * 0.30
+        right_arm.rotation.x = sin(walk_phase) * 0.30
     else:
         velocity.x = move_toward(velocity.x, 0.0, speed)
         velocity.z = move_toward(velocity.z, 0.0, speed)
