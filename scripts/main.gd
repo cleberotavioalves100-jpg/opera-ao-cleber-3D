@@ -105,6 +105,16 @@ func _make_world():
         block.position = Vector3(randf_range(-17, 17), box.size.y / 2.0, randf_range(-17, 17))
         add_child(block)
 
+        # Colisão para o jogador poder subir e ficar em cima do bloco.
+        var block_body = StaticBody3D.new()
+        var block_collision = CollisionShape3D.new()
+        var block_shape = BoxShape3D.new()
+        block_shape.size = box.size
+        block_collision.shape = block_shape
+        block_body.add_child(block_collision)
+        block_body.position = block.position
+        add_child(block_body)
+
 
 func _add_cloud(cloud_position: Vector3, cloud_scale: float):
     var cloud = Node3D.new()
