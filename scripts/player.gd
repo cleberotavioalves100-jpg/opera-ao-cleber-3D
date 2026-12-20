@@ -91,11 +91,9 @@ func _unhandled_input(event):
         camera_pitch = clamp(camera_pitch + event.relative.y * mouse_sensitivity, -1.2, 1.2)
         _update_camera()
     elif event is InputEventKey and event.pressed and not event.echo:
-        if event.keycode == KEY_C:
-            first_person = true
-            _update_camera()
-        elif event.keycode == KEY_V:
-            first_person = false
+        if event.keycode == KEY_C or event.keycode == KEY_V:
+            # C ou V alterna entre primeira e terceira pessoa a cada toque.
+            first_person = not first_person
             _update_camera()
         elif event.keycode == KEY_ESCAPE:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
