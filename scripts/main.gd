@@ -264,8 +264,19 @@ func _make_ui():
     ui_layer = layer
     add_child(layer)
     var panel = PanelContainer.new()
-    panel.position = Vector2(14, 12)
-    panel.custom_minimum_size = Vector2(230, 70)
+    panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+    panel.position = Vector2(14, -238)
+    panel.custom_minimum_size = Vector2(230, 224)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.025, 0.045, 0.085, 0.88)
+    panel_style.border_color = Color(0.18, 0.58, 0.88, 0.95)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(8)
+    panel_style.content_margin_left = 10
+    panel_style.content_margin_right = 10
+    panel_style.content_margin_top = 8
+    panel_style.content_margin_bottom = 8
+    panel.add_theme_stylebox_override("panel", panel_style)
     layer.add_child(panel)
     var vbox = VBoxContainer.new()
     panel.add_child(vbox)
@@ -528,6 +539,7 @@ func _make_ui():
     )
     layer.add_child(jump_button)
 
+    _create_fortline_minimap(layer)
     _create_end_screens()
 
 func _make_weapon_icon(kind: int) -> Texture2D:
@@ -544,6 +556,67 @@ func _make_weapon_icon(kind: int) -> Texture2D:
     if svg_error != OK:
         return null
     return ImageTexture.create_from_image(icon_image)
+
+func _create_fortline_minimap(layer: CanvasLayer):
+    # Mini-mapa decorativo no estilo de HUD battle royale.
+    var map_panel := PanelContainer.new()
+    map_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    map_panel.position = Vector2(-178, 14)
+    map_panel.custom_minimum_size = Vector2(164, 148)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.025, 0.07, 0.10, 0.92)
+    panel_style.border_color = Color("#62c8ed")
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(7)
+    panel_style.content_margin_left = 6
+    panel_style.content_margin_right = 6
+    panel_style.content_margin_top = 5
+    panel_style.content_margin_bottom = 5
+    map_panel.add_theme_stylebox_override("panel", panel_style)
+    layer.add_child(map_panel)
+
+    var map_column := VBoxContainer.new()
+    map_panel.add_child(map_column)
+    var map_title := Label.new()
+    map_title.text = "MAPA DA ILHA"
+    map_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    map_title.add_theme_font_size_override("font_size", 14)
+    map_title.add_theme_color_override("font_color", Color("#bdeeff"))
+    map_column.add_child(map_title)
+
+    var map_view := Control.new()
+    map_view.custom_minimum_size = Vector2(148, 105)
+    map_column.add_child(map_view)
+    var map_bg := ColorRect.new()
+    map_bg.color = Color("#315b49")
+    map_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    map_view.add_child(map_bg)
+
+    var road := ColorRect.new()
+    road.color = Color("#b9a77a")
+    road.size = Vector2(148, 9)
+    road.position = Vector2(0, 49)
+    road.rotation = -0.24
+    map_view.add_child(road)
+    var lake := ColorRect.new()
+    lake.color = Color("#367da6")
+    lake.size = Vector2(36, 25)
+    lake.position = Vector2(94, 12)
+    lake.rotation = 0.22
+    map_view.add_child(lake)
+    var player_marker := Label.new()
+    player_marker.text = "▲"
+    player_marker.position = Vector2(69, 43)
+    player_marker.add_theme_font_size_override("font_size", 19)
+    player_marker.add_theme_color_override("font_color", Color("#fff36a"))
+    map_view.add_child(player_marker)
+
+    var map_footer := Label.new()
+    map_footer.text = "VOCÊ ESTÁ AQUI"
+    map_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    map_footer.add_theme_font_size_override("font_size", 10)
+    map_footer.add_theme_color_override("font_color", Color("#e2f4e8"))
+    map_column.add_child(map_footer)
 
 func _create_end_screens():
     game_over_overlay = ColorRect.new()
