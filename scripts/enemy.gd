@@ -121,6 +121,12 @@ func _shoot_at_player():
     var aim_point := target.global_position + Vector3(0, 1.0, 0)
     var direction := (aim_point - origin).normalized()
 
+    var space := get_world_3d().direct_space_state
+    var query := PhysicsRayQueryParameters3D.create(origin, aim_point)
+    query.exclude = [get_rid()]
+    var result := space.intersect_ray(query)
+    var end_point: Vector3 = result.position if result else aim_point
+
     var flash := MeshInstance3D.new()
     var flash_mesh := SphereMesh.new()
     flash_mesh.radius = 0.07
@@ -134,10 +140,11 @@ func _shoot_at_player():
     get_tree().current_scene.add_child(flash)
     flash.global_position = origin
     var tween := create_tween()
-    tween.tween_property(flash, "global_position", aim_point, 0.22)
+    tween.tween_property(flash, "global_position", end_point, 0.22)
     tween.finished.connect(flash.queue_free)
 
-    if origin.distance_to(aim_point) <= shoot_range:
+    # A parede bloqueia o disparo; o jogador só recebe dano se estiver visível.
+    if result and result.collider == target:
         target.take_hit()
 
 func take_hit(damage: int = 20):
