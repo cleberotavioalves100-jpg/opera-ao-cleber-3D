@@ -62,7 +62,7 @@ func _make_world():
     var floor_body = StaticBody3D.new()
     var floor_mesh = MeshInstance3D.new()
     var plane = PlaneMesh.new()
-    plane.size = Vector2(42, 42)
+    plane.size = Vector2(100, 100)
     floor_mesh.mesh = plane
     var mat = StandardMaterial3D.new()
     mat.albedo_color = Color(0.19, 0.34, 0.27)
@@ -70,7 +70,7 @@ func _make_world():
     floor_body.add_child(floor_mesh)
     var collision = CollisionShape3D.new()
     var shape = BoxShape3D.new()
-    shape.size = Vector3(42, 0.2, 42)
+    shape.size = Vector3(100, 0.2, 100)
     collision.shape = shape
     collision.position.y = -0.1
     floor_body.add_child(collision)
