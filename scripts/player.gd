@@ -128,6 +128,10 @@ func _unhandled_input(event):
             reload_weapon()
         elif event.keycode == KEY_Z:
             toggle_zoom()
+        elif event.keycode == KEY_B:
+            var main = get_parent()
+            if main.has_method("build_wall"):
+                main.build_wall()
         elif event.keycode == KEY_C:
             # C (câmera) alterna entre primeira e terceira pessoa.
             first_person = not first_person
