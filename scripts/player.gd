@@ -98,6 +98,27 @@ func _physics_process(delta):
         z += 1.0
 
     var input_dir := Vector2(x, z)
+    var controller_shoot := false
+    var controller_jump := false
+    var pads := Input.get_connected_joypads()
+    if not pads.is_empty():
+        var pad := pads[0]
+        var left_stick := Vector2(
+            Input.get_joy_axis(pad, JOY_AXIS_LEFT_X),
+            Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y)
+        )
+        if left_stick.length() > 0.18:
+            input_dir += left_stick
+        var right_stick := Vector2(
+            Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X),
+            Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y)
+        )
+        if right_stick.length() > 0.18:
+            camera_yaw -= right_stick.x * delta * 2.8
+            camera_pitch = clamp(camera_pitch - right_stick.y * delta * 2.0, -0.65, 0.18)
+        controller_jump = Input.is_joy_button_pressed(pad, JOY_BUTTON_A)
+        controller_shoot = Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.25
+
     var main = get_parent()
     if main.get("touch_move") != null:
         input_dir += main.touch_move
@@ -111,7 +132,7 @@ func _physics_process(delta):
 
     if not is_on_floor():
         velocity.y -= gravity * delta
-    elif Input.is_key_pressed(KEY_SPACE):
+    elif Input.is_key_pressed(KEY_SPACE) or controller_jump:
         velocity.y = jump_velocity
 
     if move_dir.length() > 0.1:
@@ -120,7 +141,7 @@ func _physics_process(delta):
     move_and_slide()
     _update_camera()
 
-    if Input.is_action_pressed("ui_accept") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or main.get("fire_pressed"):
+    if Input.is_action_pressed("ui_accept") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or main.get("fire_pressed") or controller_shoot:
         _shoot()
 
 func _shoot():
