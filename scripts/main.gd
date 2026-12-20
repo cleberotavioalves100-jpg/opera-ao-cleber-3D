@@ -425,7 +425,7 @@ func _create_end_screens():
     column.add_child(menu)
 
     menu_overlay = ColorRect.new()
-    menu_overlay.color = Color(0.035, 0.07, 0.12, 0.97)
+    menu_overlay.color = Color(0.035, 0.07, 0.12, 0.72)
     menu_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     menu_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
     menu_overlay.visible = false
@@ -530,52 +530,51 @@ func _start_game_if_needed():
 
 func _show_menu():
     game_over_overlay.visible = false
+    if is_instance_valid(player):
+        player.set_physics_process(false)
+        player.set_character(selected_character)
+        player.equip_weapon(selected_weapon)
+        player.first_person = false
+        player._update_camera()
     menu_overlay.visible = true
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _make_character_menu():
     menu_overlay.visible = true
     var column = menu_overlay.get_child(0).get_child(0)
     for child in column.get_children():
-        if child is Button and child.text == "JOGAR":
-            child.queue_free()
-    var info = Label.new()
-    info.text = "ESCOLHA SEU PERSONAGEM"
-    info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    column.add_child(info)
-    var sponge = Button.new()
-    sponge.text = "1 - BOB ESPONJA (visual de esponja)"
-    sponge.pressed.connect(func(): _select_character(0, sponge))
-    column.add_child(sponge)
-    var banana = Button.new()
-    banana.text = "2 - BANANA"
-    banana.pressed.connect(func(): _select_character(1, banana))
-    column.add_child(banana)
-    var human = Button.new()
-    human.text = "3 - HUMANO NORMAL"
-    human.pressed.connect(func(): _select_character(2, human))
-    column.add_child(human)
-    var weapon_title = Label.new()
-    weapon_title.text = "ESCOLHA SUA ARMA INICIAL"
-    weapon_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    column.add_child(weapon_title)
-    var glock = Button.new()
-    glock.text = "GLOCK"
-    glock.pressed.connect(func(): _select_weapon(0, glock))
-    column.add_child(glock)
-    var ak = Button.new()
-    ak.text = "AK-47"
-    ak.pressed.connect(func(): _select_weapon(1, ak))
-    column.add_child(ak)
-    var shotgun = Button.new()
-    shotgun.text = "DOZE"
-    shotgun.pressed.connect(func(): _select_weapon(2, shotgun))
-    column.add_child(shotgun)
-    var start = Button.new()
-    start.text = "COMEÇAR PARTIDA"
-    start.custom_minimum_size = Vector2(240, 55)
-    start.pressed.connect(_begin_bus_phase)
-    column.add_child(start)
-    _select_character(2, human)
+        child.queue_free()
+
+    var menu_title := Label.new()
+    menu_title.text = "FORTLINE 3D"
+    menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    menu_title.add_theme_font_size_override("font_size", 42)
+    column.add_child(menu_title)
+
+    var character_info := Label.new()
+    character_info.text = "SEU PERSONAGEM ESTÁ PRONTO!"
+    character_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(character_info)
+
+    var play := Button.new()
+    play.text = "JOGAR"
+    play.custom_minimum_size = Vector2(230, 58)
+    play.pressed.connect(_begin_bus_phase)
+    column.add_child(play)
+
+    var exit_button := Button.new()
+    exit_button.text = "SAIR DO JOGO"
+    exit_button.custom_minimum_size = Vector2(230, 52)
+    exit_button.pressed.connect(func(): get_tree().quit())
+    column.add_child(exit_button)
+
+    if is_instance_valid(player):
+        player.set_character(selected_character)
+        player.equip_weapon(selected_weapon)
+        player.set_physics_process(false)
+        player.first_person = false
+        player._update_camera()
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _select_weapon(weapon_id: int, _button: Button):
     selected_weapon = weapon_id
