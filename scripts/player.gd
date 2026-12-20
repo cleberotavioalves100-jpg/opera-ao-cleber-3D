@@ -39,6 +39,7 @@ var loot_cooldown := 0.0
 var controller_prev_reload := false
 var controller_prev_weapon := false
 var controller_prev_build := false
+var mobile_jump_requested := false
 
 func _ready():
     _build_player()
@@ -338,8 +339,9 @@ func _physics_process(delta):
 
     if not is_on_floor():
         velocity.y -= gravity * delta
-    elif Input.is_key_pressed(KEY_SPACE) or controller_jump:
+    elif Input.is_key_pressed(KEY_SPACE) or controller_jump or mobile_jump_requested:
         velocity.y = jump_velocity
+    mobile_jump_requested = false
 
     # O personagem acompanha suavemente a direção da câmera,
     # permitindo andar de lado sem virar instantaneamente.
@@ -427,3 +429,6 @@ func collect_loot(kind: String, amount: int, weapon_id: int = -1):
         reserve_ammo = weapon_reserve[weapon_index]
     elif kind == "weapon" and weapon_id >= 0:
         equip_weapon(weapon_id)
+
+func request_mobile_jump():
+    mobile_jump_requested = true
