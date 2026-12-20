@@ -720,6 +720,8 @@ func _create_flying_bus():
     bus.position = Vector3(player.global_position.x - 20.0, bus_height, player.global_position.z)
     active_bus = bus
     add_child(bus)
+    player.reparent(bus)
+    player.position = Vector3(0, -1.0, 0)
     var body_mat := StandardMaterial3D.new()
     body_mat.albedo_color = Color("#3d83d5")
     var body := MeshInstance3D.new()
@@ -747,10 +749,7 @@ func _create_flying_bus():
     bus.add_child(balloon)
     var bus_tween := create_tween()
     bus_tween.tween_property(bus, "position", Vector3(player.global_position.x + 20.0, bus_height, player.global_position.z), 12.0)
-    bus_tween.finished.connect(func():
-        if is_instance_valid(bus) and not is_instance_valid(player.get_node_or_null("ParachuteRig")):
-            bus.queue_free()
-    )
+    # O ônibus permanece no céu até o jogador saltar.
 
 func _show_landing_choices():
     selected_landing = Vector3.ZERO
@@ -795,6 +794,7 @@ func _jump_from_bus(destination: Vector3, panel: Control):
         panel.queue_free()
     if is_instance_valid(active_bus):
         active_bus.queue_free()
+    player.reparent(self)
     player.global_position = destination + Vector3(0, 34, 0)
     player.velocity = Vector3(0, -1, 0)
     _create_parachute()
