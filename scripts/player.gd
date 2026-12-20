@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
 signal hit
-signal shot(origin: Vector3, direction: Vector3)
+signal shot(origin: Vector3, direction: Vector3, damage: int, distance: float)
 
 var speed := 6.0
 var jump_velocity := 5.5
@@ -27,6 +27,14 @@ var is_reloading := false
 var zoom_enabled := false
 var normal_fov := 75.0
 var zoom_fov := 30.0
+var health := 100
+var shield := 0
+var stamina := 100.0
+var weapon_damage := [20, 12, 45]
+var weapon_reserve := [72, 144, 24]
+var weapon_ammo := [12, 24, 4]
+var weapon_icons := ["🔫", "⚔", "▰"]
+var loot_cooldown := 0.0
 
 func _ready():
     _build_player()
