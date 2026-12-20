@@ -11,6 +11,7 @@ var spawn_timer := 0.0
 var game_over := false
 var score_label: Label
 var life_label: Label
+var ammo_label: Label
 var message_label: Label
 var touch_move := Vector2.ZERO
 var fire_pressed := false
@@ -42,6 +43,8 @@ func _process(delta):
             enemies.erase(e)
     score_label.text = "PONTOS: %d" % score
     life_label.text = "VIDAS: %d" % lives
+    if is_instance_valid(player) and ammo_label:
+        ammo_label.text = "%s  |  %d / %d" % [player.weapon_names[player.weapon_index], player.ammo, player.reserve_ammo]
 
 func _make_world():
     var env = WorldEnvironment.new()
@@ -154,6 +157,10 @@ func _make_ui():
     life_label.text = "VIDAS: 5"
     life_label.add_theme_font_size_override("font_size", 20)
     vbox.add_child(life_label)
+    ammo_label = Label.new()
+    ammo_label.text = "GLOCK  |  12 / 72"
+    ammo_label.add_theme_font_size_override("font_size", 18)
+    vbox.add_child(ammo_label)
 
     message_label = Label.new()
     message_label.text = "OPERAÇÃO CLEBER 3D"
@@ -174,6 +181,52 @@ func _make_ui():
     fire.button_down.connect(func(): fire_pressed = true)
     fire.button_up.connect(func(): fire_pressed = false)
     layer.add_child(fire)
+
+    var reload_button = Button.new()
+    reload_button.text = "RECARREGAR (R)"
+    reload_button.position = Vector2(790, 350)
+    reload_button.custom_minimum_size = Vector2(145, 55)
+    reload_button.pressed.connect(func(): player.reload_weapon())
+    layer.add_child(reload_button)
+
+    var zoom_button = Button.new()
+    zoom_button.text = "ZOOM (Z)"
+    zoom_button.position = Vector2(790, 285)
+    zoom_button.custom_minimum_size = Vector2(145, 55)
+    zoom_button.pressed.connect(func(): player.toggle_zoom())
+    layer.add_child(zoom_button)
+
+    var crosshair = Label.new()
+    crosshair.text = "+"
+    crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    crosshair.position = Vector2(-12, -22)
+    crosshair.add_theme_font_size_override("font_size", 34)
+    crosshair.add_theme_color_override("font_color", Color.WHITE)
+    crosshair.add_theme_color_override("font_shadow_color", Color.BLACK)
+    crosshair.add_theme_constant_override("shadow_offset_x", 2)
+    crosshair.add_theme_constant_override("shadow_offset_y", 2)
+    layer.add_child(crosshair)
+
+    var weapon_glock = Button.new()
+    weapon_glock.text = "1  GLOCK"
+    weapon_glock.position = Vector2(300, 465)
+    weapon_glock.custom_minimum_size = Vector2(105, 48)
+    weapon_glock.pressed.connect(func(): player.equip_weapon(0))
+    layer.add_child(weapon_glock)
+
+    var weapon_ak = Button.new()
+    weapon_ak.text = "2  AK-47"
+    weapon_ak.position = Vector2(410, 465)
+    weapon_ak.custom_minimum_size = Vector2(105, 48)
+    weapon_ak.pressed.connect(func(): player.equip_weapon(1))
+    layer.add_child(weapon_ak)
+
+    var weapon_shotgun = Button.new()
+    weapon_shotgun.text = "3  DOZE"
+    weapon_shotgun.position = Vector2(520, 465)
+    weapon_shotgun.custom_minimum_size = Vector2(105, 48)
+    weapon_shotgun.pressed.connect(func(): player.equip_weapon(2))
+    layer.add_child(weapon_shotgun)
 
     var up = Button.new()
     up.text = "▲"
@@ -310,12 +363,13 @@ func _on_player_shot(origin: Vector3, direction: Vector3):
     add_child(bullet)
     bullet.global_position = origin
     var bullet_tween = create_tween()
-    bullet_tween.tween_property(bullet, "global_position", origin + direction * 24.0, 0.22)
+    var shot_distance: float = player.weapon_distances[player.weapon_index]
+    bullet_tween.tween_property(bullet, "global_position", origin + direction * shot_distance, 0.32)
     bullet_tween.finished.connect(func(): bullet.queue_free())
 
     # Mantém a detecção de acerto atual.
     var space = get_world_3d().direct_space_state
-    var query = PhysicsRayQueryParameters3D.create(origin, origin + direction * 24.0)
+    var query = PhysicsRayQueryParameters3D.create(origin, origin + direction * shot_distance)
     query.exclude = [player.get_rid()]
     var result = space.intersect_ray(query)
     if result and result.collider and result.collider.has_method("take_hit"):
