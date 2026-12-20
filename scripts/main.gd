@@ -539,8 +539,9 @@ func _make_weapon_icon(kind: int) -> Texture2D:
         svg = """<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64"><g transform="rotate(-8 64 32)" fill="#dce8f5" stroke="#202a38" stroke-width="3" stroke-linejoin="round"><path d="M8 25 L28 25 L36 29 L86 29 L90 36 L72 41 L40 39 L31 47 L17 44 L22 35 L8 33 Z"/><path d="M82 28 L120 28 L120 33 L88 36 Z"/><path d="M55 40 L69 40 L67 57 L53 55 Z"/><path d="M30 21 L78 21 L78 25 L30 25 Z"/></g></svg>"""
     else:
         svg = """<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64"><g transform="rotate(-8 64 32)" fill="#dce8f5" stroke="#202a38" stroke-width="3" stroke-linejoin="round"><path d="M12 25 L44 25 L54 29 L91 29 L96 36 L52 40 L40 36 L25 46 L13 43 L20 34 L12 32 Z"/><path d="M88 28 L121 28 L121 34 L94 36 Z"/><path d="M48 39 L65 39 L62 56 L47 54 Z"/></g></svg>"""
-    var icon_image := Image.load_svg_from_string(svg)
-    if icon_image.is_empty():
+    var icon_image := Image.new()
+    var svg_error := icon_image.load_svg_from_string(svg)
+    if svg_error != OK:
         return null
     return ImageTexture.create_from_image(icon_image)
 
