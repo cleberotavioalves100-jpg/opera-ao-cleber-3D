@@ -882,6 +882,8 @@ func _set_graphics_quality(index: int):
         viewport.msaa_3d = Viewport.MSAA_4X
         viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
     var performance_mode := graphics_quality == 0
+    if is_instance_valid(player) and is_instance_valid(player.camera):
+        player.camera.far = [90.0, 150.0, 240.0, 320.0][graphics_quality]
     var grass := get_node_or_null("GrassMultiMesh")
     if is_instance_valid(grass):
         grass.visible = not performance_mode
