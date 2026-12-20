@@ -35,7 +35,7 @@ var map_scale := 1.0
 var selected_build_piece := 0
 var build_piece_selector: OptionButton
 var active_touch_controls: Dictionary = {}
-var input_mode := "PC"
+var input_mode := ""
 var input_mode_timer := 0.0
 var input_mode_label: Label
 var joystick_hint_label: Label
